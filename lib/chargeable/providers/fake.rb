@@ -3,8 +3,6 @@ require "securerandom"
 module Chargeable
   module Providers
     class Fake < Provider
-      Checkout = Data.define(:id, :customer_reference, :price_reference, :simulated)
-
       def capabilities
         [:checkout].freeze
       end
@@ -13,7 +11,7 @@ module Chargeable
         raise ArgumentError, "Customer reference is required" if customer_reference.to_s.strip.empty?
         raise ArgumentError, "Price reference is required" if price_reference.to_s.strip.empty?
 
-        Checkout.new(
+        Chargeable::Checkout::Session.new(
           id: "fake_#{SecureRandom.uuid}",
           customer_reference: customer_reference,
           price_reference: price_reference,
