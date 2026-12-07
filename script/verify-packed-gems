@@ -14,7 +14,7 @@ unset BUNDLE_GEMFILE BUNDLE_BIN_PATH RUBYOPT RUBYLIB
 export GEM_HOME="$work/installed"
 export GEM_PATH="$GEM_HOME"
 cd "$work"
-gem install rails --version "${RAILS_VERSION:-~> 8.0.0}" --no-document
+gem install rails --version "~> 8.1.0" --no-document
 gem install --local "$work/chargeable.gem" --no-document
 
 ruby -rchargeable <<'RUBY'
