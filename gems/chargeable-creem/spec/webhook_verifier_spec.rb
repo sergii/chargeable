@@ -20,7 +20,7 @@ RSpec.describe Chargeable::Creem::WebhookVerifier do
     event = verifier.verify(raw_body: body, signature: sign(body))
     expect(event.id).to eq("evt_1")
     expect(event.type).to eq("checkout.completed")
-    expect(event.object_id).to eq("ch_1")
+    expect(event.external_object_id).to eq("ch_1")
     expect(event.occurred_at.to_i).to eq(1728734325)
     expect(event.data).to include("customer_id" => "cust_1", "product_id" => "prod_1", "request_id" => "req_1")
     expect(event.data.fetch("order")).to include("amount" => 1000, "currency" => "EUR")
