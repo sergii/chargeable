@@ -24,4 +24,4 @@ The published v1 reference describes separate test and production API hosts, API
 
 ## Acceptance boundaries
 
-No automatic retries of checkout POSTs until their idempotency semantics are verified. No API credentials or raw provider error bodies in logs. Unknown response schemas fail explicitly. The existing adapter capability stays disabled until the normalized checkout implementation is ready. Live sandbox acceptance remains unverified until an actual authorized test account is available.
+No automatic retries of checkout POSTs until their idempotency semantics are verified. No API credentials or raw provider error bodies in logs. Unknown response schemas fail explicitly. Hosted checkout normalization is implemented in RFC-0003; all other real capabilities remain disabled. Live sandbox acceptance remains unverified until an actual authorized test account is available.
