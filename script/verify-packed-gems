@@ -89,15 +89,25 @@ ActiveRecord::MigrationContext.new(File.join(core.full_gem_path, "db/migrate")).
 identity = Chargeable::Customers::Identity.create!(reference: "account")
 identity.provider_mappings.create!(provider: "creem", mode: "test", account_key: "merchant", external_id: "cust_test")
 product = Chargeable::Catalog::Product.create!(key: "pro", name: "Pro")
-price = product.prices.create!(key: "monthly", amount_minor: 2900, currency: "USD")
+price = product.prices.create!(key: "monthly", amount_minor: 2900, currency: "USD", billing_interval: "month", interval_count: 1)
 price.provider_mappings.create!(provider: "creem", mode: "test", account_key: "merchant", external_kind: "product", external_id: "prod_test")
 session = Chargeable::Checkout.create(customer_reference: "account", price_key: "monthly", adapter: provider, request_id: "req-test")
 body = JSON.generate(id: "evt-completion", eventType: "checkout.completed", created_at: 1728734325927, object: {
   id: session.id, mode: "test", status: "completed", request_id: "req-test", customer: { id: "cust_test" }, product: { id: "prod_test" },
-  order: { id: "ord_test", customer: "cust_test", product: "prod_test", amount: 2900, currency: "USD", status: "paid" }
+  order: { id: "ord_test", customer: "cust_test", product: "prod_test", amount: 2900, currency: "USD", status: "paid", type: "recurring" },
+  subscription: { id: "sub_test", customer: "cust_test", product: "prod_test", status: "active" }
 })
 receipt = Chargeable::Webhooks.receive(adapter: provider, raw_body: body, signature: OpenSSL::HMAC.hexdigest("SHA256", "offline-secret", body))
 attempt = Chargeable::Checkout.correlate(receipt: receipt, adapter: provider)
 abort "Installed correlation failed" unless attempt.status == :correlated && attempt.completion_receipt_id == receipt.id
-puts "PASS: independently installed gems reserve and correlate a verified checkout offline"
+subscription = Chargeable::Subscriptions.register(attempt: attempt, adapter: provider)
+abort "Subscription should await paid event" unless subscription.status == "awaiting_payment"
+body = JSON.generate(id: "evt-paid", eventType: "subscription.paid", created_at: 1728734327355, object: {
+  id: "sub_test", status: "active", customer: { id: "cust_test" }, product: { id: "prod_test" },
+  last_transaction_id: "tran_test", current_period_start_date: "2024-10-12T11:58:38Z", current_period_end_date: "2024-11-12T11:58:38Z"
+})
+receipt = Chargeable::Webhooks.receive(adapter: provider, raw_body: body, signature: OpenSSL::HMAC.hexdigest("SHA256", "offline-secret", body))
+subscription = Chargeable::Subscriptions.apply(receipt: receipt, adapter: provider)
+abort "Installed subscription lifecycle failed" unless subscription.status == "active" && subscription.last_transaction_id == "tran_test"
+puts "PASS: independently installed gems correlate checkout and apply a verified subscription period offline"
 RUBY
