@@ -26,6 +26,21 @@ jobs:
       - run: bundle exec rake
       - run: bundle exec rake package
 
+  packed-gems:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rails: ['~> 7.2.0', '~> 8.0.0']
+    env:
+      RAILS_VERSION: ${{ matrix.rails }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - run: bash script/verify-packed-gems
+
   playground:
     runs-on: ubuntu-latest
     defaults:
