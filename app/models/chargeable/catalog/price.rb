@@ -3,7 +3,7 @@ module Chargeable
     class Price < Chargeable::ApplicationRecord
       self.table_name = "chargeable_prices"
 
-      belongs_to :product, class_name: "Chargeable::Catalog::Product", inverse_of: :prices
+      belongs_to :product, class_name: "Chargeable::Catalog::Product", inverse_of: :prices, optional: false
       has_many :provider_mappings, class_name: "Chargeable::Catalog::ProviderMapping", inverse_of: :price, dependent: :restrict_with_exception
 
       validates :key, presence: true, uniqueness: true, format: { with: /\A[a-z][a-z0-9_-]*\z/ }
