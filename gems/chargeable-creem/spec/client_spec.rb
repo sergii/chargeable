@@ -25,6 +25,14 @@ RSpec.describe Chargeable::Creem::Client do
     expect(client.create_checkout(product_id: "prod_test", request_id: "local-123").fetch("id")).to eq("ch_test")
   end
 
+  it "includes an existing customer ID in the documented nested object" do
+    expect(http).to receive(:request) do |request|
+      expect(JSON.parse(request.body)).to eq("product_id" => "prod_test", "customer" => { "id" => "cust_existing" })
+      response
+    end
+    client.create_checkout(product_id: "prod_test", customer_id: "cust_existing")
+  end
+
   it "requires explicit production selection" do
     expect(factory).to receive(:new).with("api.creem.io", 443).and_return(http)
     described_class.new(api_key: "test-key", mode: :production, http_factory: factory).create_checkout(product_id: "prod_test")
@@ -35,6 +43,7 @@ RSpec.describe Chargeable::Creem::Client do
     expect { described_class.new(api_key: "test", mode: :unknown) }.to raise_error(ArgumentError)
     expect { client.create_checkout(product_id: "") }.to raise_error(ArgumentError)
     expect { client.create_checkout(product_id: "prod_test", request_id: "") }.to raise_error(ArgumentError)
+    expect { client.create_checkout(product_id: "prod_test", customer_id: "") }.to raise_error(ArgumentError)
     expect(client.inspect).not_to include("test-key")
   end
 
