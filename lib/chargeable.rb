@@ -1,6 +1,8 @@
 require "chargeable/version"
 require "chargeable/errors"
 require "chargeable/checkout/session"
+require "chargeable/checkout/hosted_session"
+require "chargeable/checkout/create"
 require "chargeable/provider"
 require "chargeable/provider_registry"
 require "chargeable/providers/fake"
