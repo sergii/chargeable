@@ -10,15 +10,19 @@ module Chargeable
         raise UnsupportedCapabilityError, "Hosted checkout is not supported"
       end
 
+      identity = Customers::Identity.find_by!(reference: customer_reference)
       price = Catalog::Price.find_by!(key: price_key)
-      mapping = price.provider_mapping(provider: adapter.provider_key, mode: adapter.mode, account_key: adapter.account_key)
+      scope = { provider: adapter.provider_key, mode: adapter.mode, account_key: adapter.account_key }
+      mapping = price.provider_mapping(**scope)
+      customer_mapping = identity.provider_mapping(**scope)
 
       adapter.create_hosted_checkout(
         customer_reference: customer_reference,
         price_reference: price.key,
         external_kind: mapping.external_kind,
         external_id: mapping.external_id,
-        request_id: request_id
+        request_id: request_id,
+        external_customer_id: customer_mapping&.external_id
       )
     end
   end
