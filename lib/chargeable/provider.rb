@@ -8,7 +8,7 @@ module Chargeable
       capabilities.include?(capability)
     end
 
-    def create_hosted_checkout(customer_reference:, price_reference:, external_kind:, external_id:, request_id:)
+    def create_hosted_checkout(customer_reference:, price_reference:, external_kind:, external_id:, request_id:, external_customer_id: nil)
       raise UnsupportedCapabilityError, "Hosted checkout is not supported"
     end
 

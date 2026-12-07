@@ -41,7 +41,7 @@ module Chargeable
         "#<#{self.class} endpoint=#{@base_url}>"
       end
 
-      def create_checkout(product_id:, request_id: nil)
+      def create_checkout(product_id:, request_id: nil, customer_id: nil)
         unless product_id.is_a?(String) && !product_id.strip.empty?
           raise ArgumentError, "Product ID is required"
         end
@@ -49,7 +49,12 @@ module Chargeable
           raise ArgumentError, "Request ID must be a non-empty string"
         end
 
+        if !customer_id.nil? && (!customer_id.is_a?(String) || customer_id.strip.empty?)
+          raise ArgumentError, "Customer ID must be a non-empty string"
+        end
+
         payload = { product_id: product_id }
+        payload[:customer] = { id: customer_id } unless customer_id.nil?
         payload[:request_id] = request_id if request_id
         post("/v1/checkouts", payload)
       end
