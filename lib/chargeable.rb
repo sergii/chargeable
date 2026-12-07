@@ -1,5 +1,6 @@
 require "chargeable/version"
 require "chargeable/errors"
+require "chargeable/checkout/session"
 require "chargeable/provider"
 require "chargeable/provider_registry"
 require "chargeable/providers/fake"
