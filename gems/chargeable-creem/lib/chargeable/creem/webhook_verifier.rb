@@ -61,7 +61,7 @@ module Chargeable
         end
 
         Chargeable::Webhooks::Event.new(
-          id: envelope["id"], type: envelope["eventType"], object_id: object["id"],
+          id: envelope["id"], type: envelope["eventType"], external_object_id: object["id"],
           occurred_at: Time.at(Rational(envelope["created_at"], 1000)).utc,
           data: data, digest: Digest::SHA256.hexdigest(raw_body)
         )
