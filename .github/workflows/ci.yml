@@ -49,9 +49,9 @@ jobs:
           ruby-version: '4.0'
           bundler-cache: true
       - name: Fast unit and contract specs
-        run: bundle exec rspec spec/unit spec/contracts --fail-fast
+        run: bundle exec rspec spec/unit spec/contracts gems/chargeable-creem/spec --fail-fast
       - name: Full spec suite
-        run: bundle exec rspec --fail-fast
+        run: bundle exec rspec spec gems/chargeable-creem/spec --fail-fast
 
   playground:
     name: Playground boot
