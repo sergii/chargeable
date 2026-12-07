@@ -3,7 +3,7 @@ module Chargeable
     class ProviderMapping < Chargeable::ApplicationRecord
       self.table_name = "chargeable_price_provider_mappings"
 
-      belongs_to :price, class_name: "Chargeable::Catalog::Price", inverse_of: :provider_mappings
+      belongs_to :price, class_name: "Chargeable::Catalog::Price", inverse_of: :provider_mappings, optional: false
 
       validates :provider, presence: true, format: { with: /\A[a-z][a-z0-9_]*\z/ }
       validates :mode, inclusion: { in: %w[test production] }
