@@ -13,7 +13,7 @@ Rails-first, provider-agnostic billing infrastructure for Ruby on Rails.
 
 ## Development
 
-Requires Ruby 3.3+ and Bundler. The proposed Rails compatibility range is 7.2 through 8.x; CI tests selected versions, not every version in that range.
+Requires Ruby 4.0.x, Rails 8.1.x and Bundler. Other Ruby and Rails versions are not supported at this stage.
 
 ```sh
 bundle install
@@ -28,6 +28,10 @@ bin/rails server
 
 The playground exposes a local fake checkout demonstration, never a real payment. The Creem adapter deliberately reports no supported capabilities until its API integration is implemented.
 
-See [ADR-0001](docs/adr/0001-rails-first.md) the [module map](docs/architecture/module-map.md), and [roadmap](ROADMAP.md).
+See [ADR-0001](docs/adr/0001-rails-first.md), the [module map](docs/architecture/module-map.md), and [roadmap](ROADMAP.md).
 
 No gems have been published as part of this change.
+
+## CI policy
+
+CI uses the latest available patch release in the Ruby 4.0 and Rails 8.1 series. Quick checks run first (whitespace, Ruby and shell syntax), followed by unit and provider-contract specs, the complete spec suite, playground boot, and independent gem packaging and installation. A failed stage blocks later stages; new pushes cancel superseded runs. No compatibility matrix is maintained until additional versions are explicitly supported.
