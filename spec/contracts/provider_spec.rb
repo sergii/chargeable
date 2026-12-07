@@ -17,6 +17,7 @@ RSpec.describe Chargeable::Providers::Fake do
 
   it "produces an explicitly simulated checkout" do
     result = subject.create_checkout(customer_reference: "account-1", price_reference: "pro")
+    expect(result).to be_a(Chargeable::Checkout::Session)
     expect(result.simulated).to be(true)
     expect(result.id).to start_with("fake_")
     expect(result.customer_reference).to eq("account-1")
