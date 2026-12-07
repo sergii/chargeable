@@ -1,0 +1,21 @@
+# Module map
+
+Chargeable is a Rails-first modular monolith. The adapter packages are the extension boundary, not each domain module.
+
+| Domain module | Ownership | Foundation status |
+| --- | --- | --- |
+| Checkout | Normalized checkout session and orchestration | Simulated session only |
+| Providers | Registry, capabilities, contracts, fake provider | Implemented foundation |
+| Catalog | Products, prices, plans and provider references | Planned |
+| Customers | Billing identity and external references | Planned |
+| Subscriptions | Periods, lifecycle and subscription items | Planned |
+| Payments | Charges, refunds and payment state | Planned |
+| Invoicing | Invoice references, snapshots and credit notes | Planned |
+| Entitlements | Feature grants and limits | Planned |
+| Metering | Usage events and aggregation | Planned |
+| Credits | Grants, consumption and balances | Planned |
+| Licensing | License grants and activations | Planned |
+
+Each domain stays inside the main gem. Provider-specific API calls and mappings belong to the adapter gem. Rails persistence, migrations, jobs and webhook ingestion belong to the core. No empty domain classes or speculative database schema are required in the foundation.
+
+The independent package acceptance test builds two actual gem files, installs the main gem alone outside the checkout, boots a Rails host and exercises the fake provider. It then installs the adapter artifact and validates registration, dependency direction and unsupported capability behavior.

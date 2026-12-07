@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+# Build each package from its own gemspec, without Bundler path dependencies.
+(cd "$root" && gem build chargeable.gemspec --output "$work/chargeable.gem")
+(cd "$root/gems/chargeable-creem" && gem build chargeable-creem.gemspec --output "$work/chargeable-creem.gem")
+
+# Install into an isolated gem environment outside the source repository.
+unset BUNDLE_GEMFILE BUNDLE_BIN_PATH RUBYOPT RUBYLIB
+export GEM_HOME="$work/installed"
+export GEM_PATH="$GEM_HOME"
+cd "$work"
+gem install rails --version "~> 8.1.0" --no-document
+gem install --local "$work/chargeable.gem" --no-document
+
+ruby -rchargeable <<'RUBY'
+abort "Adapter unexpectedly installed" unless Gem::Specification.find_all_by_name("chargeable-creem").empty?
+abort "Adapter unexpectedly loaded" if defined?(Chargeable::Creem)
+spec = Gem.loaded_specs.fetch("chargeable")
+abort "Core loaded outside isolated gem home" unless spec.full_gem_path.start_with?(ENV.fetch("GEM_HOME") + "/")
+abort "Core depends on an adapter" if spec.runtime_dependencies.any? { |dependency| dependency.name.start_with?("chargeable-") }
+session = Chargeable.providers.fetch(:fake).new.create_checkout(customer_reference: "demo", price_reference: "pro")
+abort "Fake checkout is not simulated" unless session.is_a?(Chargeable::Checkout::Session) && session.simulated
+class PackedHost < Rails::Application
+  config.eager_load = false
+  config.secret_key_base = "test-only-secret" * 8
+end
+PackedHost.initialize!
+abort "Engine not isolated" unless Chargeable::Engine.isolated?
+puts "PASS: standalone installed Chargeable boots and works without Creem"
+RUBY
+
+gem install --local "$work/chargeable-creem.gem" --no-document
+ruby -rchargeable-creem <<'RUBY'
+core = Gem.loaded_specs.fetch("chargeable")
+adapter = Gem.loaded_specs.fetch("chargeable-creem")
+[core, adapter].each do |spec|
+  abort "Package loaded outside isolated gem home" unless spec.full_gem_path.start_with?(ENV.fetch("GEM_HOME") + "/")
+  abort "Development files leaked into package" if spec.files.any? { |file| file.match?(%r{\A(?:gems|playground|spec|\.github|script)/}) }
+end
+abort "Adapter dependency missing" unless adapter.runtime_dependencies.any? { |dependency| dependency.name == "chargeable" && dependency.requirement.satisfied_by?(core.version) }
+provider = Chargeable.providers.fetch(:creem).new
+abort "Creem advertises unimplemented capabilities" unless provider.capabilities.empty?
+begin
+  provider.create_checkout(customer_reference: "demo", price_reference: "pro")
+  abort "Unsupported checkout unexpectedly succeeded"
+rescue Chargeable::UnsupportedCapabilityError
+  puts "PASS: independently installed Creem registers and rejects unsupported checkout"
+end
+RUBY

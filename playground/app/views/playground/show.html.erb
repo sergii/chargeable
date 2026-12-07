@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><title>Chargeable Playground</title><%= csrf_meta_tags %></head>
+  <body>
+    <main>
+      <h1>Chargeable Playground</h1>
+      <p>Local simulation only. No real payments or Creem API calls.</p>
+      <%= button_to "Simulate checkout", "/simulate", method: :post %>
+      <% if @checkout %>
+        <p>Simulated checkout: <%= @checkout.id %></p>
+      <% end %>
+    </main>
+  </body>
+</html>

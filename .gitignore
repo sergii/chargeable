@@ -1,0 +1,15 @@
+/.bundle/
+/pkg/
+/Gemfile.lock
+/playground/Gemfile.lock
+/playground/log/
+/playground/tmp/
+/playground/storage/
+/playground/config/master.key
+/playground/.bundle/
+/spec/dummy/log/
+/spec/dummy/tmp/
+*.gem
+.env
+.env.*
+!.env.example

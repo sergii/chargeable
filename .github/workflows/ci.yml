@@ -1,0 +1,87 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Quick checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+      - name: Check whitespace
+        run: |
+          base="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if git cat-file -e "$base^{commit}" 2>/dev/null; then
+            git diff --check "$base" HEAD
+          else
+            git show --format= --check HEAD
+          fi
+      - name: Check Ruby syntax
+        run: |
+          git ls-files -z -- '*.rb' '*.gemspec' '*Gemfile' '*Rakefile' | xargs -0 -r -n 1 ruby -c
+      - name: Check shell syntax
+        run: bash -n script/verify-packed-gems
+
+  test:
+    name: Specs
+    needs: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+      - name: Fast unit and contract specs
+        run: bundle exec rspec spec/unit spec/contracts --fail-fast
+      - name: Full spec suite
+        run: bundle exec rspec --fail-fast
+
+  playground:
+    name: Playground boot
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: playground
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+          working-directory: playground
+          bundler-cache: true
+      - run: bundle exec rails runner 'abort unless Chargeable.providers.fetch(:fake).new.supports?(:checkout)'
+
+  packed-gems:
+    name: Independent gem packages
+    needs: playground
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+          bundler-cache: true
+      - name: Build and inspect gem archives
+        run: bundle exec rake package
+      - name: Install and verify gems outside repository
+        run: bash script/verify-packed-gems
