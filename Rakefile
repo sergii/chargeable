@@ -2,7 +2,9 @@ require "rspec/core/rake_task"
 require "rubygems/package"
 require "fileutils"
 
-RSpec::Core::RakeTask.new(:spec)
+RSpec::Core::RakeTask.new(:spec) do |task|
+  task.pattern = ["spec/**/*_spec.rb", "gems/*/spec/**/*_spec.rb"]
+end
 task default: :spec
 
 desc "Build both gems and check package boundaries"
