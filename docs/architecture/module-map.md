@@ -4,11 +4,11 @@ Chargeable is a Rails-first modular monolith. The adapter packages are the exten
 
 | Domain module | Ownership | Foundation status |
 | --- | --- | --- |
-| Checkout | Normalized checkout session and orchestration | Simulated session and hosted checkout implemented; durable correlation planned |
+| Checkout | Normalized checkout session and orchestration | Simulated session and hosted checkout implemented; durable attempt and correlation in draft |
 | Providers | Registry, capabilities, contracts, fake provider | Implemented foundation |
 | Catalog | Products, prices, plans and provider references | Minimal persistent catalog and price mapping implemented; plans and synchronization planned |
 | Customers | Billing identity and external references | Persistent identity and scoped provider mappings implemented; webhook linking planned |
-| Webhooks | Signature verification, receipts and event processing | Verified receipt ingestion in draft; effects planned |
+| Webhooks | Signature verification, receipts and event processing | Verified receipt ingestion implemented; effects planned |
 | Subscriptions | Periods, lifecycle and subscription items | Planned |
 | Payments | Charges, refunds and payment state | Planned |
 | Invoicing | Invoice references, snapshots and credit notes | Planned |
