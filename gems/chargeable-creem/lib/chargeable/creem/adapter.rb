@@ -5,7 +5,7 @@ module Chargeable
     class Adapter < Chargeable::Provider
       attr_reader :account_key
 
-      def initialize(client:, account_key:)
+      def initialize(client:, account_key:, webhook_secret: nil)
         unless %i[test production].include?(client.mode)
           raise ArgumentError, "A configured Creem client is required"
         end
@@ -15,11 +15,20 @@ module Chargeable
 
         @client = client
         @account_key = account_key.dup.freeze
+        @webhook_verifier = WebhookVerifier.new(secret: webhook_secret, mode: mode) unless webhook_secret.nil?
       end
 
       def provider_key = :creem
       def mode = @client.mode
-      def capabilities = [:hosted_checkout].freeze
+      def capabilities
+        (@webhook_verifier ? [:hosted_checkout, :webhook_verification] : [:hosted_checkout]).freeze
+      end
+
+      def verify_webhook(raw_body:, signature:)
+        return super unless @webhook_verifier
+
+        @webhook_verifier.verify(raw_body: raw_body, signature: signature)
+      end
 
       def create_hosted_checkout(customer_reference:, price_reference:, external_kind:, external_id:, request_id:, external_customer_id: nil)
         raise ArgumentError, "Creem requires a product mapping" unless external_kind == "product"
