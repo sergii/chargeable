@@ -55,12 +55,15 @@ adapter = Gem.loaded_specs.fetch("chargeable-creem")
 end
 abort "Adapter dependency missing" unless adapter.runtime_dependencies.any? { |dependency| dependency.name == "chargeable" && dependency.requirement.satisfied_by?(core.version) }
 abort "Creem client missing from package" unless defined?(Chargeable::Creem::Client)
-provider = Chargeable.providers.fetch(:creem).new
-abort "Creem advertises unimplemented capabilities" unless provider.capabilities.empty?
-begin
-  provider.create_checkout(customer_reference: "demo", price_reference: "pro")
-  abort "Unsupported checkout unexpectedly succeeded"
-rescue Chargeable::UnsupportedCapabilityError
-  puts "PASS: independently installed Creem registers and rejects unsupported checkout"
+client = Chargeable::Creem::Client.new(api_key: "offline-test")
+provider = Chargeable.providers.fetch(:creem).new(client: client, account_key: "merchant")
+abort "Hosted checkout capability missing" unless provider.supports?(:hosted_checkout)
+abort "Unexpected simulated checkout capability" if provider.supports?(:checkout)
+def client.create_checkout(product_id:, request_id:)
+  raise "Unexpected request" unless product_id == "prod_test" && request_id == "req-test"
+  { "id" => "ch_test", "mode" => "test", "status" => "pending", "checkout_url" => "https://checkout.creem.io/ch_test" }
 end
+session = provider.create_hosted_checkout(customer_reference: "account", price_reference: "monthly", external_kind: "product", external_id: "prod_test", request_id: "req-test")
+abort "Invalid hosted session" unless session.is_a?(Chargeable::Checkout::HostedSession) && session.status == :pending && session.url == "https://checkout.creem.io/ch_test"
+puts "PASS: independently installed Creem normalizes hosted checkout offline"
 RUBY
