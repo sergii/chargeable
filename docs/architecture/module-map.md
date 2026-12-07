@@ -4,9 +4,9 @@ Chargeable is a Rails-first modular monolith. The adapter packages are the exten
 
 | Domain module | Ownership | Foundation status |
 | --- | --- | --- |
-| Checkout | Normalized checkout session and orchestration | Simulated session only |
+| Checkout | Normalized checkout session and orchestration | Simulated session and hosted checkout in draft; durable correlation planned |
 | Providers | Registry, capabilities, contracts, fake provider | Implemented foundation |
-| Catalog | Products, prices, plans and provider references | Minimal persistent catalog and price mapping in draft; plans and synchronization planned |
+| Catalog | Products, prices, plans and provider references | Minimal persistent catalog and price mapping implemented; plans and synchronization planned |
 | Customers | Billing identity and external references | Planned |
 | Subscriptions | Periods, lifecycle and subscription items | Planned |
 | Payments | Charges, refunds and payment state | Planned |
@@ -18,4 +18,4 @@ Chargeable is a Rails-first modular monolith. The adapter packages are the exten
 
 Each domain stays inside the main gem. Provider-specific API calls and mappings belong to the adapter gem. Rails persistence, migrations, jobs and webhook ingestion belong to the core. No empty domain classes or speculative database schema are required in the foundation.
 
-The independent package acceptance test builds two actual gem files, installs the main gem alone outside the checkout, boots a Rails host and exercises the fake provider. It then installs the adapter artifact and validates registration, dependency direction and unsupported capability behavior.
+The independent package acceptance test builds two actual gem files, installs the main gem alone outside the checkout, boots a Rails host and exercises the fake provider. It then installs the adapter artifact and validates registration, dependency direction and hosted checkout normalization offline.
