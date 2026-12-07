@@ -8,4 +8,4 @@ No separate core, rails, metering, entitlements or credits gem in this phase. Th
 
 The first PR establishes packaging, boot, test and provider registration contracts. It does not define production billing persistence or implement real checkout, webhooks, idempotency, reconciliation or tax logic. Those require separate design and acceptance criteria. A fake provider does not prove portability across real providers.
 
-Proposed compatibility: Ruby >= 3.3, Rails >= 7.2 and < 9; CI initially samples Rails 7.2 and 8.0. MIT license. No RubyGems publication until explicit release approval.
+Supported versions: Ruby 4.0.x and Rails 8.1.x only. CI uses the latest available patch releases within those series. Fast checks gate the test suite, playground and independent package validation; superseded runs are cancelled. MIT license. No RubyGems publication until explicit release approval.
