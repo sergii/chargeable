@@ -7,7 +7,7 @@ Gem::Specification.new do |spec|
   spec.summary = "Creem adapter foundation for Chargeable"
   spec.homepage = "https://github.com/sergii/chargeable"
   spec.license = "MIT"
-  spec.required_ruby_version = ">= 3.3"
+  spec.required_ruby_version = "~> 4.0.0"
   spec.files = Dir.chdir(__dir__) do
     Dir["lib/**/*", "README.md", "LICENSE"].select { |path| File.file?(path) }
   end
