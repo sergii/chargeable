@@ -1,6 +1,13 @@
 require "rails_helper"
 
 RSpec.describe "Catalog persistence" do
+  around do |example|
+    ActiveRecord::Base.transaction(requires_new: true) do
+      example.run
+      raise ActiveRecord::Rollback
+    end
+  end
+
   let(:product) { Chargeable::Catalog::Product.create!(key: "pro", name: "Pro") }
   let(:price) { product.prices.create!(key: "pro-monthly", currency: "USD", amount_minor: 2900, billing_interval: "month", interval_count: 1) }
 
