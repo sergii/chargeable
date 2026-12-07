@@ -46,6 +46,8 @@ identity = Chargeable::Customers::Identity.create!(reference: "account:123")
 customer = identity.provider_mappings.create!(provider: "fake", mode: "test", account_key: "local", external_id: "cust_local")
 abort "Installed customer mapping failed" unless identity.provider_mapping(provider: "fake", mode: "test", account_key: "local") == customer
 abort "Customer mapping leaked across mode" if identity.provider_mapping(provider: "fake", mode: "production", account_key: "local")
+receipt = Chargeable::Webhooks::Receipt.create!(provider: "fake", mode: "test", account_key: "local", external_id: "evt-local", event_type: "test.event", external_object_id: "obj-local", occurred_at: Time.now.utc, body_digest: "a" * 64, data: {})
+abort "Installed webhook receipt failed" unless receipt.persisted?
 puts "PASS: standalone installed Chargeable boots and works without Creem"
 RUBY
 
@@ -60,7 +62,7 @@ end
 abort "Adapter dependency missing" unless adapter.runtime_dependencies.any? { |dependency| dependency.name == "chargeable" && dependency.requirement.satisfied_by?(core.version) }
 abort "Creem client missing from package" unless defined?(Chargeable::Creem::Client)
 client = Chargeable::Creem::Client.new(api_key: "offline-test")
-provider = Chargeable.providers.fetch(:creem).new(client: client, account_key: "merchant")
+provider = Chargeable.providers.fetch(:creem).new(client: client, account_key: "merchant", webhook_secret: "offline-secret")
 abort "Hosted checkout capability missing" unless provider.supports?(:hosted_checkout)
 abort "Unexpected simulated checkout capability" if provider.supports?(:checkout)
 def client.create_checkout(product_id:, request_id:, customer_id:)
@@ -69,5 +71,9 @@ def client.create_checkout(product_id:, request_id:, customer_id:)
 end
 session = provider.create_hosted_checkout(customer_reference: "account", price_reference: "monthly", external_kind: "product", external_id: "prod_test", request_id: "req-test", external_customer_id: "cust_test")
 abort "Invalid hosted session" unless session.is_a?(Chargeable::Checkout::HostedSession) && session.status == :pending && session.url == "https://checkout.creem.io/ch_test"
-puts "PASS: independently installed Creem normalizes hosted checkout offline"
+body = JSON.generate(id: "evt-test", eventType: "checkout.completed", created_at: 1728734325927, object: { id: "ch_test", mode: "test" })
+signature = OpenSSL::HMAC.hexdigest("SHA256", "offline-secret", body)
+event = provider.verify_webhook(raw_body: body, signature: signature)
+abort "Installed verifier failed" unless event.is_a?(Chargeable::Webhooks::Event) && event.id == "evt-test"
+puts "PASS: independently installed Creem normalizes checkout and authenticates webhooks offline"
 RUBY
