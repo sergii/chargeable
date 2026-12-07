@@ -43,6 +43,7 @@ adapter = Gem.loaded_specs.fetch("chargeable-creem")
   abort "Development files leaked into package" if spec.files.any? { |file| file.match?(%r{\A(?:gems|playground|spec|\.github|script)/}) }
 end
 abort "Adapter dependency missing" unless adapter.runtime_dependencies.any? { |dependency| dependency.name == "chargeable" && dependency.requirement.satisfied_by?(core.version) }
+abort "Creem client missing from package" unless defined?(Chargeable::Creem::Client)
 provider = Chargeable.providers.fetch(:creem).new
 abort "Creem advertises unimplemented capabilities" unless provider.capabilities.empty?
 begin
