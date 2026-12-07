@@ -21,10 +21,12 @@ module Chargeable
       def mode = @client.mode
       def capabilities = [:hosted_checkout].freeze
 
-      def create_hosted_checkout(customer_reference:, price_reference:, external_kind:, external_id:, request_id:)
+      def create_hosted_checkout(customer_reference:, price_reference:, external_kind:, external_id:, request_id:, external_customer_id: nil)
         raise ArgumentError, "Creem requires a product mapping" unless external_kind == "product"
 
-        data = @client.create_checkout(product_id: external_id, request_id: request_id)
+        payload = { product_id: external_id, request_id: request_id }
+        payload[:customer_id] = external_customer_id unless external_customer_id.nil?
+        data = @client.create_checkout(**payload)
         unless data.is_a?(Hash) && data["id"].is_a?(String) && !data["id"].strip.empty? &&
                data["mode"] == mode.to_s && data["status"] == "pending" && valid_checkout_url?(data["checkout_url"])
           raise Client::InvalidResponseError, "Creem returned an invalid hosted checkout"
