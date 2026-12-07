@@ -1,0 +1,7 @@
+require "rails/engine"
+
+module Chargeable
+  class Engine < ::Rails::Engine
+    isolate_namespace Chargeable
+  end
+end

@@ -1,0 +1,6 @@
+source "https://rubygems.org"
+
+gem "rails", ENV.fetch("RAILS_VERSION", "~> 8.0.0")
+gem "puma"
+gem "chargeable", path: ".."
+gem "chargeable-creem", path: "../gems/chargeable-creem"
