@@ -8,6 +8,10 @@ module Chargeable
       capabilities.include?(capability)
     end
 
+    def checkout_completion(receipt:)
+      raise UnsupportedCapabilityError, "Checkout correlation is not supported"
+    end
+
     def verify_webhook(raw_body:, signature:)
       raise UnsupportedCapabilityError, "Webhook verification is not supported"
     end
