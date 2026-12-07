@@ -48,6 +48,8 @@ abort "Installed customer mapping failed" unless identity.provider_mapping(provi
 abort "Customer mapping leaked across mode" if identity.provider_mapping(provider: "fake", mode: "production", account_key: "local")
 receipt = Chargeable::Webhooks::Receipt.create!(provider: "fake", mode: "test", account_key: "local", external_id: "evt-local", event_type: "test.event", external_object_id: "obj-local", occurred_at: Time.now.utc, body_digest: "a" * 64, data: {})
 abort "Installed webhook receipt failed" unless receipt.persisted?
+attempt = Chargeable::Checkout::Attempt.create!(identity: identity, price: price, provider: "fake", mode: "test", account_key: "local", request_id: "req-local", external_kind: "price", external_id: "local-price", amount_minor: 2900, currency: "USD")
+abort "Installed attempt failed" unless attempt.persisted? && attempt.status == :unresolved
 puts "PASS: standalone installed Chargeable boots and works without Creem"
 RUBY
 
@@ -75,5 +77,27 @@ body = JSON.generate(id: "evt-test", eventType: "checkout.completed", created_at
 signature = OpenSSL::HMAC.hexdigest("SHA256", "offline-secret", body)
 event = provider.verify_webhook(raw_body: body, signature: signature)
 abort "Installed verifier failed" unless event.is_a?(Chargeable::Webhooks::Event) && event.id == "evt-test"
-puts "PASS: independently installed Creem normalizes checkout and authenticates webhooks offline"
+require "active_record"
+class PackedCheckoutHost < Rails::Application
+  config.eager_load = false
+  config.secret_key_base = "test-only-secret" * 8
+end
+PackedCheckoutHost.initialize!
+ActiveRecord::Base.establish_connection(adapter: "sqlite3", database: ":memory:")
+ActiveRecord::Migration.verbose = false
+ActiveRecord::MigrationContext.new(File.join(core.full_gem_path, "db/migrate")).migrate
+identity = Chargeable::Customers::Identity.create!(reference: "account")
+identity.provider_mappings.create!(provider: "creem", mode: "test", account_key: "merchant", external_id: "cust_test")
+product = Chargeable::Catalog::Product.create!(key: "pro", name: "Pro")
+price = product.prices.create!(key: "monthly", amount_minor: 2900, currency: "USD")
+price.provider_mappings.create!(provider: "creem", mode: "test", account_key: "merchant", external_kind: "product", external_id: "prod_test")
+session = Chargeable::Checkout.create(customer_reference: "account", price_key: "monthly", adapter: provider, request_id: "req-test")
+body = JSON.generate(id: "evt-completion", eventType: "checkout.completed", created_at: 1728734325927, object: {
+  id: session.id, mode: "test", status: "completed", request_id: "req-test", customer: { id: "cust_test" }, product: { id: "prod_test" },
+  order: { id: "ord_test", customer: "cust_test", product: "prod_test", amount: 2900, currency: "USD", status: "paid" }
+})
+receipt = Chargeable::Webhooks.receive(adapter: provider, raw_body: body, signature: OpenSSL::HMAC.hexdigest("SHA256", "offline-secret", body))
+attempt = Chargeable::Checkout.correlate(receipt: receipt, adapter: provider)
+abort "Installed correlation failed" unless attempt.status == :correlated && attempt.completion_receipt_id == receipt.id
+puts "PASS: independently installed gems reserve and correlate a verified checkout offline"
 RUBY
