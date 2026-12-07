@@ -15,6 +15,7 @@ export GEM_HOME="$work/installed"
 export GEM_PATH="$GEM_HOME"
 cd "$work"
 gem install rails --version "~> 8.1.0" --no-document
+gem install sqlite3 --version "~> 2.0" --no-document
 gem install --local "$work/chargeable.gem" --no-document
 
 ruby -rchargeable <<'RUBY'
@@ -25,12 +26,22 @@ abort "Core loaded outside isolated gem home" unless spec.full_gem_path.start_wi
 abort "Core depends on an adapter" if spec.runtime_dependencies.any? { |dependency| dependency.name.start_with?("chargeable-") }
 session = Chargeable.providers.fetch(:fake).new.create_checkout(customer_reference: "demo", price_reference: "pro")
 abort "Fake checkout is not simulated" unless session.is_a?(Chargeable::Checkout::Session) && session.simulated
+require "active_record"
 class PackedHost < Rails::Application
   config.eager_load = false
   config.secret_key_base = "test-only-secret" * 8
 end
 PackedHost.initialize!
 abort "Engine not isolated" unless Chargeable::Engine.isolated?
+ActiveRecord::Base.establish_connection(adapter: "sqlite3", database: ":memory:")
+migration_path = File.join(spec.full_gem_path, "db/migrate")
+abort "Catalog migration missing from package" if Dir.glob(File.join(migration_path, "*.rb")).empty?
+ActiveRecord::Migration.verbose = false
+ActiveRecord::MigrationContext.new(migration_path).migrate
+product = Chargeable::Catalog::Product.create!(key: "pro", name: "Pro")
+price = product.prices.create!(key: "monthly", currency: "USD", amount_minor: 2900, billing_interval: "month", interval_count: 1)
+mapping = price.provider_mappings.create!(provider: "fake", mode: "test", account_key: "local", external_kind: "price", external_id: "local-price")
+abort "Installed catalog mapping failed" unless price.provider_mapping(provider: "fake", mode: "test", account_key: "local") == mapping
 puts "PASS: standalone installed Chargeable boots and works without Creem"
 RUBY
 
