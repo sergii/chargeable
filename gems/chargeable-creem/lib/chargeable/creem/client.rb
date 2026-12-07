@@ -24,12 +24,15 @@ module Chargeable
         end
       end
 
+      attr_reader :mode
+
       def initialize(api_key:, mode: :test, http_factory: Net::HTTP)
         @base_url = HOSTS.fetch(mode) { raise ArgumentError, "Unknown Creem mode" }
         unless api_key.is_a?(String) && !api_key.strip.empty? && !api_key.match?(/[\r\n]/)
           raise ArgumentError, "A valid Creem API key is required"
         end
 
+        @mode = mode
         @api_key = api_key.dup.freeze
         @http_factory = http_factory
       end

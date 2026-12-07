@@ -1,7 +1,52 @@
+require "uri"
+
 module Chargeable
   module Creem
-    # Deliberately exposes no capabilities until the real API is implemented.
     class Adapter < Chargeable::Provider
+      attr_reader :account_key
+
+      def initialize(client:, account_key:)
+        unless %i[test production].include?(client.mode)
+          raise ArgumentError, "A configured Creem client is required"
+        end
+        unless account_key.is_a?(String) && !account_key.strip.empty?
+          raise ArgumentError, "Account key is required"
+        end
+
+        @client = client
+        @account_key = account_key.dup.freeze
+      end
+
+      def provider_key = :creem
+      def mode = @client.mode
+      def capabilities = [:hosted_checkout].freeze
+
+      def create_hosted_checkout(customer_reference:, price_reference:, external_kind:, external_id:, request_id:)
+        raise ArgumentError, "Creem requires a product mapping" unless external_kind == "product"
+
+        data = @client.create_checkout(product_id: external_id, request_id: request_id)
+        unless data.is_a?(Hash) && data["id"].is_a?(String) && !data["id"].strip.empty? &&
+               data["mode"] == mode.to_s && data["status"] == "pending" && valid_checkout_url?(data["checkout_url"])
+          raise Client::InvalidResponseError, "Creem returned an invalid hosted checkout"
+        end
+
+        Checkout::HostedSession.new(
+          id: data["id"], customer_reference: customer_reference, price_reference: price_reference,
+          provider: provider_key, mode: mode, account_key: account_key, request_id: request_id, url: data["checkout_url"]
+        )
+      end
+
+      private
+
+      def valid_checkout_url?(value)
+        return false unless value.is_a?(String)
+
+        uri = URI.parse(value)
+        uri.is_a?(URI::HTTPS) && uri.host == "checkout.creem.io" && uri.port == 443 &&
+          uri.userinfo.nil? && !uri.path.empty? && !uri.path.include?("\\")
+      rescue URI::InvalidURIError
+        false
+      end
     end
   end
 end

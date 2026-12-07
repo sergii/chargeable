@@ -1,3 +1,3 @@
 # Chargeable Creem
 
-Independent adapter gem for Creem.io. This foundation release implements registration only. Checkout, credentials, API calls and webhooks are not implemented. Unsupported operations raise an explicit error.
+Development adapter for Creem. Hosted checkout creation and response normalization are implemented in draft and tested offline. Customer synchronization, webhooks, durable correlation and subscription lifecycle are not implemented. Do not use for production billing.

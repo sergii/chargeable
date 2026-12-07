@@ -31,10 +31,12 @@ RSpec.describe Chargeable::Providers::Fake do
 end
 
 RSpec.describe Chargeable::Creem::Adapter do
+  subject { described_class.new(client: Chargeable::Creem::Client.new(api_key: "offline-test"), account_key: "merchant") }
+
   it_behaves_like "a provider"
 
-  it "registers the adapter without advertising unimplemented capabilities" do
+  it "registers the adapter with only the hosted checkout capability" do
     expect(Chargeable.providers.fetch(:creem)).to eq(described_class)
-    expect(subject.capabilities).to be_empty
+    expect(subject.capabilities).to eq([:hosted_checkout])
   end
 end
