@@ -26,7 +26,7 @@ bundle install
 bin/rails server
 ```
 
-The playground exposes a local fake checkout demonstration, never a real payment. The Creem adapter deliberately reports no supported capabilities until its API integration is implemented.
+The playground exposes a local fake checkout demonstration, never a real payment. The Creem adapter exposes hosted checkout; offline acceptance does not establish production readiness.
 
 See [ADR-0001](../adr/0001-rails-first.md), the [module map](../architecture/module-map.md), and [roadmap](../planning/roadmap.md).
 
