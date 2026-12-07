@@ -12,7 +12,7 @@ module Chargeable
         provider: adapter.provider_key, mode: adapter.mode, account_key: adapter.account_key, external_id: event.id
       ) do |record|
         record.event_type = event.type
-        record.object_id = event.object_id
+        record.external_object_id = event.external_object_id
         record.occurred_at = event.occurred_at
         record.body_digest = event.digest
         record.data = event.data
