@@ -6,7 +6,7 @@ class CreateChargeableWebhookReceipts < ActiveRecord::Migration[8.1]
       t.string :account_key, null: false
       t.string :external_id, null: false
       t.string :event_type, null: false
-      t.string :object_id, null: false
+      t.string :external_object_id, null: false
       t.datetime :occurred_at, null: false, precision: 3
       t.string :body_digest, null: false, limit: 64
       t.json :data, null: false
