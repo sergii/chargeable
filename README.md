@@ -19,6 +19,8 @@ Requires Ruby 3.3+ and Bundler. The proposed Rails compatibility range is 7.2 th
 bundle install
 bundle exec rake
 bundle exec rake package
+# Run outside the Bundler environment to test installed artifacts.
+bash script/verify-packed-gems
 cd playground
 bundle install
 bin/rails server
@@ -26,6 +28,6 @@ bin/rails server
 
 The playground exposes a local fake checkout demonstration, never a real payment. The Creem adapter deliberately reports no supported capabilities until its API integration is implemented.
 
-See [ADR-0001](docs/adr/0001-rails-first.md) and [roadmap](ROADMAP.md).
+See [ADR-0001](docs/adr/0001-rails-first.md) the [module map](docs/architecture/module-map.md), and [roadmap](ROADMAP.md).
 
 No gems have been published as part of this change.
