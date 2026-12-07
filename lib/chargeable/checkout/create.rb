@@ -25,7 +25,8 @@ module Chargeable
           **scope, identity: identity, price: price, request_id: request_id,
           external_kind: mapping.external_kind, external_id: mapping.external_id,
           external_customer_id: customer_mapping&.external_id,
-          amount_minor: price.amount_minor, currency: price.currency
+          amount_minor: price.amount_minor, currency: price.currency,
+          billing_interval: price.billing_interval, interval_count: price.interval_count
         )
       rescue ActiveRecord::RecordNotUnique
         raise DuplicateRequestError, "Checkout request already reserved", cause: nil
