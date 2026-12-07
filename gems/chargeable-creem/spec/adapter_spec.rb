@@ -15,6 +15,11 @@ RSpec.describe Chargeable::Creem::Adapter do
     expect(result.simulated).to be(false)
   end
 
+  it "passes an existing external customer ID to the client" do
+    expect(client).to receive(:create_checkout).with(product_id: "prod_example", request_id: "request-1", customer_id: "cust_existing").and_return(response)
+    expect(adapter.create_hosted_checkout(**arguments, external_customer_id: "cust_existing").status).to eq(:pending)
+  end
+
   it "rejects non-product mappings before making an API call" do
     expect(client).not_to receive(:create_checkout)
     expect { adapter.create_hosted_checkout(**arguments.merge(external_kind: "price")) }.to raise_error(ArgumentError)
