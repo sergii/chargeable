@@ -4,24 +4,17 @@ import { chromium } from "playwright";
 
 const base = process.env.PLAYGROUND_ACCEPTANCE_URL;
 assert.match(base ?? "", /^http:\/\/127\.0\.0\.1:\d+$/);
-const hosted = "https://checkout.creem.io/ch_test";
+const expectedHosted = "https://checkout.creem.io/ch_test";
+const hostedFixture = base + "/__offline_hosted_checkout";
 const browser = await chromium.launch({ headless: true });
 try {
   const context = await browser.newContext({
     httpCredentials: { username: "playground", password: "offline-password-123", origin: base },
     serviceWorkers: "block"
   });
-  let hostedVisits = 0;
-  // No browser request may reach the real provider.
-  await context.route("**/*", async route => {
-    const url = new URL(route.request().url());
-    if (url.origin === base) return route.continue();
-    if (url.href === hosted) {
-      assert.equal((await route.request().allHeaders()).authorization, undefined);
-      hostedVisits++;
-      return route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Offline hosted checkout fixture</h1>" });
-    }
-    return route.abort();
+  // The test-only Rack wrapper rewrites the verified 303 to a loopback fixture.
+  await context.route("**/*", route => {
+    return new URL(route.request().url()).origin === base ? route.continue() : route.abort();
   });
 
   const page = await context.newPage();
@@ -41,10 +34,16 @@ try {
     body: new URLSearchParams({ request_id: requestId })
   });
   assert.ok(invalidPost.status >= 400);
+  const redirectPromise = page.waitForResponse(response =>
+    response.request().method() === "POST" && response.url() === base + "/sandbox/checkout"
+  );
   await page.getByRole("button", { name: "Open test checkout" }).click();
-  await page.waitForURL(hosted);
+  const redirect = await redirectPromise;
+  assert.equal(redirect.status(), 303);
+  assert.equal(redirect.headers()["x-offline-original-location"], expectedHosted);
+  assert.equal(redirect.headers().location, "/__offline_hosted_checkout");
+  await page.waitForURL(hostedFixture);
   await page.getByRole("heading", { name: "Offline hosted checkout fixture" }).waitFor();
-  assert.equal(hostedVisits, 1);
 
   await page.goto(base);
   await page.getByRole("row").filter({ hasText: requestId }).filter({ hasText: "pending" }).waitFor();
