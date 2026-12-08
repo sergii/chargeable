@@ -31,7 +31,7 @@ module Chargeable
         end
 
         cancellations = data["cancelList"]
-        status = if !cancellations.nil? && cancellations != []
+        status = if data["cancellation_present"] == true || (!cancellations.nil? && cancellations != [])
           :review_required
         else
           case provider_status
