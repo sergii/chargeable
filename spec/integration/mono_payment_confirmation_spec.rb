@@ -81,6 +81,11 @@ RSpec.describe Chargeable::Payments do
     expect(reconcile(snapshot.merge("modifiedDate" => "2026-12-08T12:00:02Z"))).to have_attributes(status: "review_required")
   end
 
+  it "requires review when a signed notice includes cancellation evidence even if the read omits it" do
+    receipt = notice(snapshot.merge("cancelList" => [{ "status" => "processing", "amount" => 100 }]))
+    expect(reconcile(receipt: receipt)).to have_attributes(status: "review_required")
+  end
+
   it "does not grant paid status for a mismatching final amount" do
     expect(reconcile(snapshot.merge("finalAmount" => 4100))).to have_attributes(status: "review_required")
   end
