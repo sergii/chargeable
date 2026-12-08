@@ -26,7 +26,7 @@ RSpec.describe Chargeable::Mono::WebhookVerifier do
       occurred_at: Time.iso8601("2026-12-08T12:00:01.123Z"), digest: Digest::SHA256.hexdigest(body))
     expect(event.id).to match(/\Ainvoice_[a-f0-9]{64}\z/)
     expect(event.data).to eq("status" => "success", "amount" => 4200, "ccy" => 980,
-      "finalAmount" => 4200, "reference" => "req_1")
+      "finalAmount" => 4200, "reference" => "req_1", "cancellation_present" => true)
   end
 
   it "identifies the invoice revision independent of signature randomness and equivalent timestamps" do

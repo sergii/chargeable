@@ -15,12 +15,14 @@ This file records changes to the `chargeable` core gem. Adapter-specific changes
 
 - Explicit amount-based hosted checkout strategy with optional external mapping pair and one-time price snapshot.
 
+- Provider-neutral payment snapshot and unique per-attempt payment persistence for amount-based invoices.
+
 ### Verification
 - CI run [29](https://github.com/sergii/chargeable/actions/runs/47955856643): 98 RSpec examples passed, including adapter specs; all five jobs passed against the PR #11 head.
 - SQLite and simulated provider acceptance only. Live sandbox and production acceptance remain open.
 
 ### Adapters
 - [chargeable-creem](gems/chargeable-creem/CHANGELOG.md)
-- [chargeable-mono](gems/chargeable-mono/CHANGELOG.md) - test-mode amount-based hosted checkout; settlement not implemented.
+- [chargeable-mono](gems/chargeable-mono/CHANGELOG.md) - test-mode amount-based hosted checkout and authenticated one-time payment reconciliation; no payout or refund ledger.
 
 No version has been published by this project workflow. See [release acceptance](docs/releases/0.0.1-acceptance.md).

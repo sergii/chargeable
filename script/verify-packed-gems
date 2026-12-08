@@ -68,7 +68,7 @@ abort "Creem unexpectedly installed" unless Gem::Specification.find_all_by_name(
 abort "Creem unexpectedly loaded" if defined?(Chargeable::Creem)
 client = Chargeable::Mono::Client.new(token: "offline-test", mode: :test)
 provider = Chargeable.providers.fetch(:mono).new(client: client, account_key: "merchant")
-abort "Invalid Mono provider" unless provider.is_a?(Chargeable::Mono::Adapter) && provider.provider_key == :mono && provider.capabilities == [:amount_hosted_checkout]
+abort "Invalid Mono provider" unless provider.is_a?(Chargeable::Mono::Adapter) && provider.provider_key == :mono && provider.capabilities == [:amount_hosted_checkout, :payment_confirmation]
 def client.create_invoice(amount_minor:, currency:, reference:)
   raise "Unexpected invoice request" unless amount_minor == 4200 && currency == "UAH" && reference == "req-mono"
   { "invoiceId" => "invoice_1", "pageUrl" => "https://pay.mbnk.biz/invoice_1" }
@@ -101,7 +101,15 @@ receipt = Chargeable::Webhooks.receive(adapter: signed_provider, raw_body: body,
 duplicate = Chargeable::Webhooks.receive(adapter: signed_provider, raw_body: body, signature: signature)
 abort "Installed Mono verifier failed" unless receipt.id == duplicate.id && receipt.event_type == "invoice.status" && receipt.external_object_id == session.id
 abort "Webhook unexpectedly changed checkout" unless attempt.reload.status == :pending
-puts "PASS: independently installed Mono creates pending checkout and journals verified invoice revisions without Creem"
+def client.invoice_status(invoice_id:)
+  raise "Unexpected invoice ID" unless invoice_id == "invoice_1"
+  { "invoiceId" => invoice_id, "reference" => "req-mono", "status" => "success", "amount" => 4200,
+    "finalAmount" => 4200, "ccy" => 980, "modifiedDate" => "2026-12-08T12:00:01Z" }
+end
+payment = Chargeable::Payments.reconcile(attempt: attempt, adapter: signed_provider, receipt: receipt)
+abort "Installed payment confirmation failed" unless payment.status == "paid" && payment.final_amount_minor == 4200
+abort "Payment duplicated" unless Chargeable::Payments.reconcile(attempt: attempt, adapter: signed_provider, receipt: duplicate).id == payment.id
+puts "PASS: independently installed Mono reconciles an authenticated payment without Creem"
 RUBY
 
 gem install --local "$work/chargeable-creem.gem" --no-document

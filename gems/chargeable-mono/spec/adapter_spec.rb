@@ -15,7 +15,7 @@ RSpec.describe Chargeable::Mono::Adapter do
     allow(client).to receive(:create_invoice).with(amount_minor: 4200, currency: "UAH", reference: "req_1").and_return(response)
   end
 
-  it_behaves_like "a provider", [:amount_hosted_checkout]
+  it_behaves_like "a provider", [:amount_hosted_checkout, :payment_confirmation]
   it_behaves_like "an amount-based hosted checkout provider"
 
   context "with a configured webhook public key" do
@@ -29,8 +29,25 @@ RSpec.describe Chargeable::Mono::Adapter do
     let(:expected_event_type) { "invoice.status" }
     let(:expected_object_id) { "invoice_1" }
 
-    it_behaves_like "a provider", [:amount_hosted_checkout, :webhook_verification]
+    it_behaves_like "a provider", [:amount_hosted_checkout, :webhook_verification, :payment_confirmation]
     it_behaves_like "a webhook verification provider"
+  end
+
+  context "with an authenticated payment snapshot" do
+    let(:data) { { "invoiceId" => "invoice_1", "reference" => "req_1", "status" => "success",
+      "amount" => 4200, "finalAmount" => 4200, "ccy" => 980, "modifiedDate" => "2026-12-08T12:00:01Z" } }
+    let(:expected_payment_snapshot) do
+      Chargeable::Payments::Snapshot.new(external_checkout_id: "invoice_1", request_id: "req_1",
+        amount_minor: 4200, currency: "UAH", provider_status: "success", status: :paid,
+        final_amount_minor: 4200, observed_at: Time.iso8601(data.fetch("modifiedDate")))
+    end
+    let(:payment_receipt) do
+      Struct.new(:event_type, :external_object_id, :occurred_at, :data).new("invoice.status",
+        "invoice_1", expected_payment_snapshot.observed_at, data)
+    end
+    before { allow(client).to receive(:invoice_status).with(invoice_id: "invoice_1").and_return(data) }
+
+    it_behaves_like "a payment confirmation provider"
   end
 
   it "registers the Mono provider explicitly" do
