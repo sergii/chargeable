@@ -15,7 +15,7 @@ module Chargeable
         unless [invoice_id, reference].all? { |value| value.is_a?(String) && value.match?(/\A[a-zA-Z0-9_-]{1,128}\z/) } &&
                amount.is_a?(Integer) && amount.between?(1, 2**63 - 1) &&
                (final_amount.nil? || (final_amount.is_a?(Integer) && final_amount.between?(0, 2**63 - 1))) &&
-               data["ccy"] == 980 && provider_status.is_a?(String) && provider_status.match?(/\A[a-z_]{1,64}\z/)
+               data["ccy"].is_a?(Integer) && data["ccy"] == 980 && provider_status.is_a?(String) && provider_status.match?(/\A[a-z_]{1,64}\z/)
           raise Payments::ReconciliationError, "Invalid Mono invoice snapshot"
         end
 
