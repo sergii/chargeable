@@ -17,8 +17,10 @@ This file records changes to the `chargeable` core gem. Adapter-specific changes
 
 - Provider-neutral payment snapshot and unique per-attempt payment persistence for amount-based invoices.
 
+- Amount-based recurring checkout, scoped subscription schedule reads and durable no-refund cancellation commands.
+
 ### Verification
-- CI run [29](https://github.com/sergii/chargeable/actions/runs/47955856643): 98 RSpec examples passed, including adapter specs; all five jobs passed against the PR #11 head.
+- CI run [46](https://github.com/sergii/chargeable/actions/runs/47963927530): 143 fast and 204 full RSpec examples passed, all five jobs green, both independent browser emulators passed.
 - SQLite and simulated provider acceptance only. Live sandbox and production acceptance remain open.
 
 ### Adapters
