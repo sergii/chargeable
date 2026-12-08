@@ -28,6 +28,31 @@ RSpec.describe Chargeable::Mono::Client do
     expect(client.create_invoice(amount_minor: 4200, currency: "UAH", reference: "req_1").fetch("invoiceId")).to eq("invoice_1")
   end
 
+  it "creates recurring subscriptions with documented interval syntax" do
+    expect(http).to receive(:request) do |request|
+      expect(request.path).to eq("/api/merchant/subscription/create")
+      expect(request["X-Token"]).to eq("offline-token")
+      expect(JSON.parse(request.body)).to eq("amount" => 4200, "ccy" => 980, "interval" => "2w")
+      response
+    end
+    client.create_subscription(amount_minor: 4200, currency: "UAH", billing_interval: "week", interval_count: 2)
+  end
+
+  it "reads a subscription schedule using its provider ID" do
+    expect(http).to receive(:request) do |request|
+      expect(request).to be_a(Net::HTTP::Get)
+      expect(request.path).to eq("/api/merchant/subscription/status?subscriptionId=s2_test")
+      response
+    end
+    client.subscription_status(subscription_id: "s2_test")
+  end
+
+  it "rejects invalid recurring inputs before network I/O" do
+    expect(factory).not_to receive(:new)
+    expect { client.create_subscription(amount_minor: 4200, currency: "UAH", billing_interval: "hour", interval_count: 1) }.to raise_error(ArgumentError)
+    expect { client.create_subscription(amount_minor: 4200, currency: "UAH", billing_interval: "month", interval_count: 0) }.to raise_error(ArgumentError)
+  end
+
   it "reads invoice status by ID using an authenticated GET" do
     allow(response).to receive(:body).and_return('{"invoiceId":"invoice_1","status":"created"}')
     expect(http).to receive(:request) do |request|

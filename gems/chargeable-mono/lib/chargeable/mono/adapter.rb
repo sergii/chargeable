@@ -19,7 +19,7 @@ module Chargeable
       def provider_key = :mono
       def mode = @client.mode
       def capabilities
-        (@webhook_verifier ? [:amount_hosted_checkout, :webhook_verification, :payment_confirmation] : [:amount_hosted_checkout, :payment_confirmation]).freeze
+        (@webhook_verifier ? [:amount_hosted_checkout, :amount_recurring_checkout, :subscription_schedule_read, :webhook_verification, :payment_confirmation] : [:amount_hosted_checkout, :amount_recurring_checkout, :subscription_schedule_read, :payment_confirmation]).freeze
       end
 
       def verify_webhook(raw_body:, signature:)
@@ -43,6 +43,25 @@ module Chargeable
           id: data["invoiceId"], customer_reference: customer_reference, price_reference: price_reference,
           provider: provider_key, mode: mode, account_key: account_key, request_id: request_id, url: data["pageUrl"]
         )
+      end
+
+      def create_recurring_checkout(customer_reference:, price_reference:, amount_minor:, currency:, billing_interval:, interval_count:, request_id:)
+        unless [customer_reference, price_reference, request_id].all? { |value| value.is_a?(String) && !value.strip.empty? }
+          raise ArgumentError, "Customer, price and request references are required"
+        end
+        data = @client.create_subscription(amount_minor: amount_minor, currency: currency,
+          billing_interval: billing_interval, interval_count: interval_count)
+        unless data.is_a?(Hash) && data["subscriptionId"].is_a?(String) &&
+               data["subscriptionId"].match?(/\A[a-zA-Z0-9_-]{1,128}\z/) && valid_page_url?(data["pageUrl"])
+          raise Client::InvalidResponseError, "Mono returned an invalid subscription checkout"
+        end
+        Checkout::HostedSession.new(id: data["subscriptionId"], customer_reference: customer_reference,
+          price_reference: price_reference, provider: provider_key, mode: mode,
+          account_key: account_key, request_id: request_id, url: data["pageUrl"])
+      end
+
+      def subscription_schedule(external_checkout_id:)
+        ScheduleSnapshot.normalize(@client.subscription_status(subscription_id: external_checkout_id))
       end
 
       def payment_snapshot(external_checkout_id:)

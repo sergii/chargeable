@@ -62,6 +62,29 @@ module Chargeable
         request_json(Net::HTTP::Post, "/api/merchant/invoice/create", payload: payload)
       end
 
+      def create_subscription(amount_minor:, currency:, billing_interval:, interval_count:)
+        unless amount_minor.is_a?(Integer) && amount_minor.between?(1, 2**63 - 1)
+          raise ArgumentError, "A positive integer amount is required"
+        end
+        ccy = CURRENCIES.fetch(currency) { raise ArgumentError, "Unsupported currency" }
+        unit = { "day" => "d", "week" => "w", "month" => "m", "year" => "y" }.fetch(billing_interval) do
+          raise ArgumentError, "Unsupported billing interval"
+        end
+        unless interval_count.is_a?(Integer) && interval_count.positive?
+          raise ArgumentError, "A positive interval count is required"
+        end
+        # The subscription create API has no documented merchant reference or idempotency key.
+        # Do not attach invoice webhook callbacks to subscription events.
+        request_json(Net::HTTP::Post, "/api/merchant/subscription/create", payload: {
+          amount: amount_minor, ccy: ccy, interval: "#{interval_count}#{unit}"
+        })
+      end
+
+      def subscription_status(subscription_id:)
+        validate_identifier!(subscription_id)
+        request_json(Net::HTTP::Get, "/api/merchant/subscription/status", query: { subscriptionId: subscription_id })
+      end
+
       def invoice_status(invoice_id:)
         validate_identifier!(invoice_id)
         request_json(Net::HTTP::Get, "/api/merchant/invoice/status", query: { invoiceId: invoice_id })

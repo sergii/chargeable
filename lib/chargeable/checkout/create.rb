@@ -6,7 +6,7 @@ module Chargeable
       unless [customer_reference, price_key, request_id].all? { |value| value.is_a?(String) && !value.strip.empty? }
         raise ArgumentError, "Customer reference, price key and request ID are required"
       end
-      unless adapter.is_a?(Chargeable::Provider) && (adapter.supports?(:hosted_checkout) || adapter.supports?(:amount_hosted_checkout))
+      unless adapter.is_a?(Chargeable::Provider) && (%i[hosted_checkout amount_hosted_checkout amount_recurring_checkout].any? { |capability| adapter.supports?(capability) })
         raise UnsupportedCapabilityError, "Hosted checkout is not supported"
       end
 
@@ -17,12 +17,17 @@ module Chargeable
       identity = Customers::Identity.find_by!(reference: customer_reference)
       price = Catalog::Price.find_by!(key: price_key)
       scope = { provider: adapter.provider_key, mode: adapter.mode, account_key: adapter.account_key }
-      amount_based = adapter.supports?(:amount_hosted_checkout)
-      if amount_based && adapter.supports?(:hosted_checkout)
+      amount_capability = price.recurring? ? :amount_recurring_checkout : :amount_hosted_checkout
+      amount_based = adapter.supports?(amount_capability)
+      mapped = adapter.supports?(:hosted_checkout)
+      if amount_based && mapped
         raise UnsupportedCapabilityError, "Ambiguous hosted checkout strategy"
       end
-      if amount_based && (price.recurring? || price.amount_minor <= 0)
-        raise ArgumentError, "Amount-based checkout requires a positive one-time price"
+      unless amount_based || mapped
+        raise UnsupportedCapabilityError, "Requested price type is not supported"
+      end
+      if amount_based && price.amount_minor <= 0
+        raise ArgumentError, "Amount-based checkout requires a positive price"
       end
       mapping = price.provider_mapping(**scope) unless amount_based
       customer_mapping = identity.provider_mapping(**scope) unless amount_based
@@ -39,7 +44,13 @@ module Chargeable
         raise DuplicateRequestError, "Checkout request already reserved", cause: nil
       end
 
-      session = if amount_based
+      session = if amount_based && attempt.billing_interval
+        adapter.create_recurring_checkout(
+          customer_reference: customer_reference, price_reference: price.key,
+          amount_minor: attempt.amount_minor, currency: attempt.currency, request_id: attempt.request_id,
+          billing_interval: attempt.billing_interval, interval_count: attempt.interval_count
+        )
+      elsif amount_based
         adapter.create_amount_checkout(
           customer_reference: customer_reference, price_reference: price.key,
           amount_minor: attempt.amount_minor, currency: attempt.currency, request_id: attempt.request_id

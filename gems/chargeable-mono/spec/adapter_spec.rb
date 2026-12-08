@@ -15,7 +15,7 @@ RSpec.describe Chargeable::Mono::Adapter do
     allow(client).to receive(:create_invoice).with(amount_minor: 4200, currency: "UAH", reference: "req_1").and_return(response)
   end
 
-  it_behaves_like "a provider", [:amount_hosted_checkout, :payment_confirmation]
+  it_behaves_like "a provider", [:amount_hosted_checkout, :amount_recurring_checkout, :subscription_schedule_read, :payment_confirmation]
   it_behaves_like "an amount-based hosted checkout provider"
 
   context "with a configured webhook public key" do
@@ -29,7 +29,7 @@ RSpec.describe Chargeable::Mono::Adapter do
     let(:expected_event_type) { "invoice.status" }
     let(:expected_object_id) { "invoice_1" }
 
-    it_behaves_like "a provider", [:amount_hosted_checkout, :webhook_verification, :payment_confirmation]
+    it_behaves_like "a provider", [:amount_hosted_checkout, :amount_recurring_checkout, :subscription_schedule_read, :webhook_verification, :payment_confirmation]
     it_behaves_like "a webhook verification provider"
   end
 
@@ -48,6 +48,24 @@ RSpec.describe Chargeable::Mono::Adapter do
     before { allow(client).to receive(:invoice_status).with(invoice_id: "invoice_1").and_return(data) }
 
     it_behaves_like "a payment confirmation provider"
+  end
+
+  it "creates a recurring checkout without sending an invented external product or merchant reference" do
+    expect(client).to receive(:create_subscription).with(amount_minor: 4200, currency: "UAH", billing_interval: "month", interval_count: 1)
+      .and_return("subscriptionId" => "s2_test", "pageUrl" => "https://pay.mbnk.biz/s2_test")
+    session = subject.create_recurring_checkout(**amount_arguments, billing_interval: "month", interval_count: 1)
+    expect(session).to have_attributes(id: "s2_test", status: :pending, request_id: "req_1", provider: :mono)
+  end
+
+  it "normalizes schedule data without exposing wallet tokens or claiming paid access" do
+    allow(client).to receive(:subscription_status).with(subscription_id: "s2_test").and_return(
+      "subscriptionId" => "s2_test", "status" => "active", "amount" => 4200, "ccy" => 980, "interval" => "1m",
+      "nextChargeDate" => "2027-01-08T12:00:00Z", "summary" => { "totalPaid" => 1, "totalFailed" => 0 },
+      "walletData" => { "cardToken" => "private" })
+    schedule = subject.subscription_schedule(external_checkout_id: "s2_test")
+    expect(schedule).to have_attributes(provider_status: "active", billing_interval: "month", interval_count: 1, total_paid: 1)
+    expect(schedule.to_h.keys).not_to include(:walletData, :cardToken, :current_period_end)
+    expect(subject.supports?(:subscription_lifecycle)).to be(false)
   end
 
   it "registers the Mono provider explicitly" do

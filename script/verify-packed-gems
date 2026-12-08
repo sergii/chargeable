@@ -68,7 +68,7 @@ abort "Creem unexpectedly installed" unless Gem::Specification.find_all_by_name(
 abort "Creem unexpectedly loaded" if defined?(Chargeable::Creem)
 client = Chargeable::Mono::Client.new(token: "offline-test", mode: :test)
 provider = Chargeable.providers.fetch(:mono).new(client: client, account_key: "merchant")
-abort "Invalid Mono provider" unless provider.is_a?(Chargeable::Mono::Adapter) && provider.provider_key == :mono && provider.capabilities == [:amount_hosted_checkout, :payment_confirmation]
+abort "Invalid Mono provider" unless provider.is_a?(Chargeable::Mono::Adapter) && provider.provider_key == :mono && provider.capabilities == [:amount_hosted_checkout, :amount_recurring_checkout, :subscription_schedule_read, :payment_confirmation]
 def client.create_invoice(amount_minor:, currency:, reference:)
   raise "Unexpected invoice request" unless amount_minor == 4200 && currency == "UAH" && reference == "req-mono"
   { "invoiceId" => "invoice_1", "pageUrl" => "https://pay.mbnk.biz/invoice_1" }
@@ -109,7 +109,21 @@ end
 payment = Chargeable::Payments.reconcile(attempt: attempt, adapter: signed_provider, receipt: receipt)
 abort "Installed payment confirmation failed" unless payment.status == "paid" && payment.final_amount_minor == 4200
 abort "Payment duplicated" unless Chargeable::Payments.reconcile(attempt: attempt, adapter: signed_provider, receipt: duplicate).id == payment.id
-puts "PASS: independently installed Mono reconciles an authenticated payment without Creem"
+def client.create_subscription(amount_minor:, currency:, billing_interval:, interval_count:)
+  raise "Unexpected subscription request" unless [amount_minor, currency, billing_interval, interval_count] == [4200, "UAH", "month", 1]
+  { "subscriptionId" => "s2_test", "pageUrl" => "https://pay.mbnk.biz/s2_test" }
+end
+def client.subscription_status(subscription_id:)
+  raise "Unexpected subscription ID" unless subscription_id == "s2_test"
+  { "subscriptionId" => subscription_id, "amount" => 4200, "ccy" => 980, "interval" => "1m", "status" => "active" }
+end
+monthly = product.prices.create!(key: "monthly", currency: "UAH", amount_minor: 4200, billing_interval: "month", interval_count: 1)
+session = Chargeable::Checkout.create(customer_reference: identity.reference, price_key: monthly.key, adapter: provider, request_id: "req-monthly")
+recurring = Chargeable::Checkout::Attempt.find_by!(request_id: "req-monthly")
+schedule = Chargeable::Subscriptions.read_schedule(attempt: recurring, adapter: provider)
+abort "Installed recurring checkout failed" unless session.id == "s2_test" && schedule.provider_status == "active" && recurring.status == :pending
+abort "Schedule incorrectly registered a paid subscription" unless Chargeable::Subscriptions::Subscription.count == 0
+puts "PASS: independently installed Mono reconciles one-time payments and reads recurring schedules without Creem"
 RUBY
 
 gem install --local "$work/chargeable-creem.gem" --no-document

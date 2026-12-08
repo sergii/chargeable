@@ -39,10 +39,30 @@ RSpec.describe "Amount-based hosted checkout" do
     expect(Chargeable::Checkout::Attempt.last.status).to eq(:unresolved)
   end
 
-  it "rejects recurring prices before reserving or contacting Mono" do
+  it "reserves recurring checkout before provider creation and reads its verified schedule" do
     price.update!(billing_interval: "month", interval_count: 1)
     expect(client).not_to receive(:create_invoice)
-    expect { checkout }.to raise_error(ArgumentError)
-    expect(Chargeable::Checkout::Attempt.count).to eq(0)
+    expect(client).to receive(:create_subscription).with(amount_minor: 4200, currency: "UAH", billing_interval: "month", interval_count: 1) do
+      expect(Chargeable::Checkout::Attempt.find_by!(request_id: "req_1")).to have_attributes(status: :unresolved, billing_interval: "month", interval_count: 1)
+      { "subscriptionId" => "s2_test", "pageUrl" => "https://pay.mbnk.biz/s2_test" }
+    end
+    expect(checkout).to have_attributes(id: "s2_test", status: :pending)
+    attempt = Chargeable::Checkout::Attempt.last
+    schedule = { "subscriptionId" => "s2_test", "status" => "active", "amount" => 4200, "ccy" => 980, "interval" => "1m" }
+    allow(client).to receive(:subscription_status).with(subscription_id: "s2_test").and_return(schedule)
+    expect(Chargeable::Subscriptions.read_schedule(attempt: attempt, adapter: adapter)).to have_attributes(provider_status: "active")
+    expect(Chargeable::Subscriptions::Subscription.count).to eq(0)
+    expect(Chargeable::Payments::Payment.count).to eq(0)
+    allow(client).to receive(:subscription_status).and_return(schedule.merge("amount" => 4300))
+    expect { Chargeable::Subscriptions.read_schedule(attempt: attempt, adapter: adapter) }.to raise_error(Chargeable::Subscriptions::LifecycleError)
+    expect { checkout }.to raise_error(Chargeable::Checkout::DuplicateRequestError)
+  end
+
+  it "leaves a recurring attempt unresolved after an ambiguous transport failure" do
+    price.update!(billing_interval: "week", interval_count: 2)
+    expect(client).to receive(:create_subscription).once.and_raise(Chargeable::Mono::Client::TransportError)
+    expect { checkout }.to raise_error(Chargeable::Mono::Client::TransportError)
+    expect { checkout }.to raise_error(Chargeable::Checkout::DuplicateRequestError)
+    expect(Chargeable::Checkout::Attempt.last.status).to eq(:unresolved)
   end
 end
