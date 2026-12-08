@@ -53,6 +53,10 @@ module Chargeable
           id = value.is_a?(Hash) ? value["id"] : value
           data["#{field}_id"] = id if identifier?(id)
         end
+        subscription = object["subscription"]
+        if subscription.is_a?(Hash)
+          data["subscription"] = subscription.slice("id", "customer", "product", "status").select { |_key, value| identifier?(value) }
+        end
         order = object["order"]
         if order.is_a?(Hash)
           data["order"] = order.slice("id", "customer", "product", "amount", "currency", "status", "type").select do |_key, value|

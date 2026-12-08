@@ -1,4 +1,5 @@
 require "uri"
+require "time"
 
 module Chargeable
   module Creem
@@ -21,7 +22,7 @@ module Chargeable
       def provider_key = :creem
       def mode = @client.mode
       def capabilities
-        (@webhook_verifier ? [:hosted_checkout, :webhook_verification, :checkout_correlation] : [:hosted_checkout]).freeze
+        (@webhook_verifier ? [:hosted_checkout, :webhook_verification, :checkout_correlation, :subscription_lifecycle] : [:hosted_checkout]).freeze
       end
 
       def verify_webhook(raw_body:, signature:)
@@ -49,6 +50,44 @@ module Chargeable
         )
       end
 
+      def subscription_origin(receipt:)
+        completion = checkout_completion(receipt: receipt)
+        data = receipt.data
+        nested = data["subscription"]
+        unless data.dig("order", "type") == "recurring" && nested.is_a?(Hash) &&
+               nested["id"].is_a?(String) && !nested["id"].strip.empty? &&
+               nested["id"] == data["subscription_id"] && nested["customer"] == completion.customer_id &&
+               nested["product"] == completion.external_id && nested["status"] == "active"
+          raise Subscriptions::LifecycleError, "Invalid recurring subscription origin"
+        end
+
+        Subscriptions::Origin.new(subscription_id: nested["id"], customer_id: completion.customer_id, product_id: completion.external_id)
+      end
+
+      def subscription_change(receipt:)
+        data = receipt.data
+        unless data.is_a?(Hash) && [receipt.external_object_id, data["customer_id"], data["product_id"]].all? { |value| value.is_a?(String) && !value.strip.empty? }
+          raise Subscriptions::LifecycleError, "Incomplete subscription identity"
+        end
+
+        attributes = { subscription_id: receipt.external_object_id, customer_id: data["customer_id"], product_id: data["product_id"] }
+        case receipt.event_type
+        when "subscription.paid"
+          unless data["status"] == "active" && data["last_transaction_id"].is_a?(String) && !data["last_transaction_id"].strip.empty?
+            raise Subscriptions::LifecycleError, "Invalid paid subscription event"
+          end
+          Subscriptions::Change.new(**attributes, kind: :paid, period_start: parse_event_time(data["current_period_start_date"]),
+                                    period_end: parse_event_time(data["current_period_end_date"]), transaction_id: data["last_transaction_id"], canceled_at: nil)
+        when "subscription.canceled"
+          raise Subscriptions::LifecycleError, "Invalid cancellation status" unless data["status"] == "canceled"
+
+          Subscriptions::Change.new(**attributes, kind: :canceled, period_start: nil, period_end: nil,
+                                    transaction_id: nil, canceled_at: parse_event_time(data["canceled_at"]))
+        else
+          raise Subscriptions::LifecycleError, "Unsupported subscription event"
+        end
+      end
+
       def create_hosted_checkout(customer_reference:, price_reference:, external_kind:, external_id:, request_id:, external_customer_id: nil)
         raise ArgumentError, "Creem requires a product mapping" unless external_kind == "product"
 
@@ -67,6 +106,15 @@ module Chargeable
       end
 
       private
+
+      def parse_event_time(value)
+        unless value.is_a?(String) && value.match?(/(?:Z|[+-]\d{2}:\d{2})\z/)
+          raise Subscriptions::LifecycleError, "Invalid subscription timestamp"
+        end
+        Time.iso8601(value).utc
+      rescue ArgumentError
+        raise Subscriptions::LifecycleError, "Invalid subscription timestamp", cause: nil
+      end
 
       def valid_checkout_url?(value)
         return false unless value.is_a?(String)

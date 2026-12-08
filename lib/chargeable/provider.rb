@@ -8,6 +8,14 @@ module Chargeable
       capabilities.include?(capability)
     end
 
+    def subscription_origin(receipt:)
+      raise UnsupportedCapabilityError, "Subscription lifecycle is not supported"
+    end
+
+    def subscription_change(receipt:)
+      raise UnsupportedCapabilityError, "Subscription lifecycle is not supported"
+    end
+
     def checkout_completion(receipt:)
       raise UnsupportedCapabilityError, "Checkout correlation is not supported"
     end
