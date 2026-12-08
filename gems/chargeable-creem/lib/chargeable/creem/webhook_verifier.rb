@@ -43,7 +43,7 @@ module Chargeable
         end
 
         # Some documented events omit mode; the configured endpoint secret defines the scope.
-        if object.key?("mode") && object["mode"] != @mode.to_s
+        if object.key?("mode") && object["mode"] != (@mode == :production ? "prod" : "test")
           raise InvalidEvent, "Webhook mode mismatch"
         end
 
@@ -55,7 +55,16 @@ module Chargeable
         end
         subscription = object["subscription"]
         if subscription.is_a?(Hash)
-          data["subscription"] = subscription.slice("id", "customer", "product", "status").select { |_key, value| identifier?(value) }
+          if subscription.key?("mode") && subscription["mode"] != (@mode == :production ? "prod" : "test")
+            raise InvalidEvent, "Nested subscription mode mismatch"
+          end
+          nested = subscription.slice("id", "status").select { |_key, value| identifier?(value) }
+          %w[customer product].each do |field|
+            value = subscription[field]
+            id = value.is_a?(Hash) ? value["id"] : value
+            nested[field] = id if identifier?(id)
+          end
+          data["subscription"] = nested
         end
         order = object["order"]
         if order.is_a?(Hash)
