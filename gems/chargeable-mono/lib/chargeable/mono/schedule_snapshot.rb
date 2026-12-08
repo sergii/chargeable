@@ -16,9 +16,8 @@ module Chargeable
         raise Subscriptions::LifecycleError, "Invalid Mono interval" unless interval
 
         summary = data["summary"]
-        unless summary.nil? || (summary.is_a?(Hash) && %w[totalPaid totalFailed].all? do |field|
-          summary[field].nil? || (summary[field].is_a?(Integer) && summary[field] >= 0)
-        end)
+        valid_summary = summary.is_a?(Hash) && %w[totalPaid totalFailed].all? { |field| summary[field].nil? || (summary[field].is_a?(Integer) && summary[field] >= 0) }
+        unless summary.nil? || valid_summary
           raise Subscriptions::LifecycleError, "Invalid Mono subscription summary"
         end
 
