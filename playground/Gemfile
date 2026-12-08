@@ -4,5 +4,6 @@ ruby "~> 4.0.0"
 
 gem "rails", "~> 8.1.0"
 gem "puma"
+gem "sqlite3", "~> 2.0"
 gem "chargeable", path: ".."
 gem "chargeable-creem", path: "../gems/chargeable-creem"
