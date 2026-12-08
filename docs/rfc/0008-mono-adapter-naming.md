@@ -20,4 +20,4 @@ References:
 
 ## Scope gate
 
-The owner approved creating the independent Mono scaffold. Its capabilities must remain empty until the Mono API contract is reviewed. Do not publish Mono or treat it as a working payment integration. The original Creem live acceptance gate is unchanged.
+The owner approved creating the independent Mono scaffold. The documented invoice create/status contract is reviewed; the first implemented capability is amount-based hosted checkout. Do not publish Mono or treat it as a complete payment integration until verified settlement and live acceptance. The original Creem live acceptance gate is unchanged.
