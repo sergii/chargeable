@@ -53,6 +53,45 @@ RSpec.describe Chargeable::Mono::Client do
     expect { client.create_subscription(amount_minor: 4200, currency: "UAH", billing_interval: "month", interval_count: 0) }.to raise_error(ArgumentError)
   end
 
+  it "reads subscription charge history with RFC3339 dates and pagination" do
+    allow(response).to receive(:body).and_return('{"payments":[],"pagination":{}}')
+    expect(http).to receive(:request) do |request|
+      uri = URI.parse(request.path)
+      expect(uri.path).to eq("/api/merchant/subscription/payments")
+      expect(URI.decode_www_form(uri.query).to_h).to eq(
+        "subscriptionId" => "s2_test", "dateFrom" => "2026-12-01T00:00:00.000Z",
+        "dateTo" => "2026-12-31T00:00:00.000Z", "page" => "2", "limit" => "10")
+      expect(request["X-Token"]).to eq("offline-token")
+      response
+    end
+    client.subscription_payments(subscription_id: "s2_test", date_from: Time.utc(2026, 12, 1), date_to: Time.utc(2026, 12, 31), page: 2, limit: 10)
+  end
+
+  it "rejects invalid history filters before transport" do
+    expect(factory).not_to receive(:new)
+    expect { client.subscription_payments(subscription_id: "s2_test", date_from: nil) }.to raise_error(ArgumentError)
+    expect { client.subscription_payments(subscription_id: "s2_test", date_from: Time.utc(2026, 12, 2), date_to: Time.utc(2026, 12, 1)) }.to raise_error(ArgumentError)
+    expect { client.subscription_payments(subscription_id: "s2_test", date_from: Time.utc(2026, 12, 1), limit: 101) }.to raise_error(ArgumentError)
+  end
+
+  it "sends cancellation without refundAmount and accepts the documented empty response" do
+    allow(response).to receive(:body).and_return("")
+    expect(http).to receive(:max_retries=).with(0)
+    expect(http).to receive(:request).once do |request|
+      expect(request).to be_a(Net::HTTP::Post)
+      expect(request.path).to eq("/api/merchant/subscription/edit")
+      expect(JSON.parse(request.body)).to eq("subscriptionId" => "s2_test", "action" => "cancel")
+      response
+    end
+    expect(client.cancel_subscription(subscription_id: "s2_test")).to be(true)
+  end
+
+  it "rejects an unexpected cancellation response or ambiguous transport" do
+    expect { client.cancel_subscription(subscription_id: "s2_test") }.to raise_error(described_class::InvalidResponseError)
+    expect(http).to receive(:request).once.and_raise(Net::ReadTimeout)
+    expect { client.cancel_subscription(subscription_id: "s2_test") }.to raise_error(described_class::TransportError)
+  end
+
   it "reads invoice status by ID using an authenticated GET" do
     allow(response).to receive(:body).and_return('{"invoiceId":"invoice_1","status":"created"}')
     expect(http).to receive(:request) do |request|
