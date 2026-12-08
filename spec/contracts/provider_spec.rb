@@ -89,10 +89,10 @@ RSpec.describe Chargeable::Creem::Adapter do
     it_behaves_like "a webhook verification provider"
     it_behaves_like "a subscription lifecycle provider"
 
-    it "normalizes the verified checkout completion" do
-      expect(subject.checkout_completion(receipt: recurring_receipt)).to eq(
-        Chargeable::Checkout::Completion.new(request_id: "req_1", checkout_id: "ch_1", external_kind: "product", external_id: "prod_1", customer_id: "cust_1", amount_minor: 1000, currency: "EUR")
-      )
+    let(:expected_completion) do
+      Chargeable::Checkout::Completion.new(request_id: "req_1", checkout_id: "ch_1", external_kind: "product", external_id: "prod_1", customer_id: "cust_1", amount_minor: 1000, currency: "EUR")
     end
+
+    it_behaves_like "a checkout correlation provider"
   end
 end
