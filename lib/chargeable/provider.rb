@@ -28,6 +28,10 @@ module Chargeable
       raise UnsupportedCapabilityError, "Hosted checkout is not supported"
     end
 
+    def create_amount_checkout(customer_reference:, price_reference:, amount_minor:, currency:, request_id:)
+      raise UnsupportedCapabilityError, "Amount-based checkout is not supported"
+    end
+
     def create_checkout(customer_reference:, price_reference:)
       raise UnsupportedCapabilityError, "Checkout is not supported"
     end

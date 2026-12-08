@@ -66,14 +66,34 @@ abort "Mono core version mismatch" unless mono.runtime_dependencies.first.requir
 abort "Development files leaked into Mono" if mono.files.any? { |file| file.match?(%r{\A(?:gems|playground|spec|\.github|script)/}) }
 abort "Creem unexpectedly installed" unless Gem::Specification.find_all_by_name("chargeable-creem").empty?
 abort "Creem unexpectedly loaded" if defined?(Chargeable::Creem)
-provider = Chargeable.providers.fetch(:mono).new
-abort "Invalid Mono scaffold" unless provider.is_a?(Chargeable::Mono::Adapter) && provider.provider_key == :mono && provider.capabilities.empty?
+client = Chargeable::Mono::Client.new(token: "offline-test", mode: :test)
+provider = Chargeable.providers.fetch(:mono).new(client: client, account_key: "merchant")
+abort "Invalid Mono provider" unless provider.is_a?(Chargeable::Mono::Adapter) && provider.provider_key == :mono && provider.capabilities == [:amount_hosted_checkout]
+def client.create_invoice(amount_minor:, currency:, reference:)
+  raise "Unexpected invoice request" unless amount_minor == 4200 && currency == "UAH" && reference == "req-mono"
+  { "invoiceId" => "invoice_1", "pageUrl" => "https://pay.mbnk.biz/invoice_1" }
+end
+require "active_record"
+class PackedMonoHost < Rails::Application
+  config.eager_load = false
+  config.secret_key_base = "test-only-secret" * 8
+end
+PackedMonoHost.initialize!
+ActiveRecord::Base.establish_connection(adapter: "sqlite3", database: ":memory:")
+ActiveRecord::Migration.verbose = false
+ActiveRecord::MigrationContext.new(File.join(core.full_gem_path, "db/migrate")).migrate
+identity = Chargeable::Customers::Identity.create!(reference: "account")
+product = Chargeable::Catalog::Product.create!(key: "pro", name: "Pro")
+price = product.prices.create!(key: "once", currency: "UAH", amount_minor: 4200)
+session = Chargeable::Checkout.create(customer_reference: identity.reference, price_key: price.key, adapter: provider, request_id: "req-mono")
+attempt = Chargeable::Checkout::Attempt.find_by!(request_id: "req-mono")
+abort "Installed Mono amount checkout failed" unless session.id == "invoice_1" && attempt.status == :pending && attempt.external_id.nil? && attempt.external_kind.nil?
 begin
   provider.create_checkout(customer_reference: "account", price_reference: "monthly")
   abort "Mono unexpectedly accepted checkout"
 rescue Chargeable::UnsupportedCapabilityError
 end
-puts "PASS: independently installed Mono registers and fails closed without Creem"
+puts "PASS: independently installed Mono creates pending amount-based checkout without Creem"
 RUBY
 
 gem install --local "$work/chargeable-creem.gem" --no-document

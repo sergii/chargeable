@@ -10,6 +10,7 @@ RSpec.shared_examples "a provider" do |expected_capabilities|
   operations = {
     checkout: { create_checkout: { customer_reference: "account", price_reference: "monthly" } },
     hosted_checkout: { create_hosted_checkout: { customer_reference: "account", price_reference: "monthly", external_kind: "product", external_id: "prod", request_id: "req" } },
+    amount_hosted_checkout: { create_amount_checkout: { customer_reference: "account", price_reference: "monthly", amount_minor: 1000, currency: "UAH", request_id: "req" } },
     webhook_verification: { verify_webhook: { raw_body: "{}", signature: "a" * 64 } },
     checkout_correlation: { checkout_completion: { receipt: nil } },
     subscription_lifecycle: { subscription_origin: { receipt: nil }, subscription_change: { receipt: nil } }
@@ -100,5 +101,18 @@ RSpec.shared_examples "a checkout correlation provider" do
 
   it "rejects a non-checkout event" do
     expect { subject.checkout_completion(receipt: paid_receipt) }.to raise_error(Chargeable::Checkout::CorrelationError)
+  end
+end
+
+RSpec.shared_examples "an amount-based hosted checkout provider" do
+  it "normalizes a pending hosted checkout using a local price and no external product" do
+    expect(subject.supports?(:amount_hosted_checkout)).to be(true)
+    result = subject.create_amount_checkout(**amount_arguments)
+    expect(result).to be_a(Chargeable::Checkout::HostedSession)
+    expect(result).to have_attributes(id: expected_checkout_id, url: expected_checkout_url,
+      provider: subject.provider_key, mode: subject.mode, account_key: subject.account_key,
+      request_id: amount_arguments.fetch(:request_id), customer_reference: amount_arguments.fetch(:customer_reference),
+      price_reference: amount_arguments.fetch(:price_reference), status: :pending, simulated: false)
+    expect(URI.parse(result.url)).to be_a(URI::HTTPS)
   end
 end
