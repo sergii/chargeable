@@ -1,6 +1,6 @@
 # Sandbox acceptance
 
-Status: implementation in draft; real provider acceptance not yet executed.
+Status: offline acceptance passed; real provider acceptance not yet executed.
 
 Use Ruby 4.0.x and Rails 8.1.x. Create a monthly recurring test product in the Creem dashboard, without trial, discounts or tax variations that would change the expected amount. Copy its test product ID, amount in minor units and currency. Use a dedicated test API key and dedicated webhook secret. Never reuse production credentials. Configure only test-mode dashboard webhooks.
 
@@ -29,6 +29,6 @@ Acceptance evidence: checkout attempt, verified receipt, correlated recurring ch
 CREEM_EVENT_ID=evt_example bin/rails runner script/replay_webhook.rb
 ```
 
-Do not blindly replay stale/conflicting events or retry unresolved checkout attempts with a new request ID. Exact amount matching, partial lifecycle and absence of reconciliation remain known limitations. This is a single-merchant local test harness, not a production application. CI uses an offline stub, not a live Creem account.
+Do not blindly replay stale/conflicting events or retry unresolved checkout attempts with a new request ID. Exact amount matching, partial lifecycle and absence of reconciliation remain known limitations. This is a single-merchant local test harness, not a production application. CI uses an independent offline TLS emulator, not a live Creem account.
 
 References: https://docs.creem.io/skills/creem-api/REFERENCE and https://docs.creem.io/skills/creem-api/WEBHOOKS.
