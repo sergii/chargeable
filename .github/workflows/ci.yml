@@ -39,6 +39,7 @@ jobs:
           bash -n script/verify-packed-gems
           bash -n playground/script/verify_browser.sh
           node --check playground/spec/browser/acceptance.mjs
+          node --check playground/spec/browser/mono-acceptance.mjs
 
   test:
     name: Specs
@@ -99,7 +100,7 @@ jobs:
       - name: Install Chromium
         working-directory: playground/spec/browser
         run: npx --no-install playwright install --with-deps chromium
-      - name: Start, exercise and destroy isolated playground and Creem emulator
+      - name: Start, exercise and destroy isolated playground and provider emulators
         run: bash script/verify_browser.sh
 
   packed-gems:
