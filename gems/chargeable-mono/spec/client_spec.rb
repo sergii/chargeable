@@ -1,0 +1,67 @@
+require "spec_helper"
+require "chargeable-mono"
+
+RSpec.describe Chargeable::Mono::Client do
+  let(:factory) { double("HTTP factory") }
+  let(:http) { double("HTTP connection").as_null_object }
+  let(:response) { instance_double(Net::HTTPResponse, code: "200", body: '{"invoiceId":"invoice_1","pageUrl":"https://pay.mbnk.biz/invoice_1"}') }
+  subject(:client) { described_class.new(token: "offline-token", mode: :test, http_factory: factory) }
+
+  before do
+    allow(factory).to receive(:new).with("api.monobank.ua", 443).and_return(http)
+    allow(http).to receive(:start).and_yield(http)
+    allow(http).to receive(:request).and_return(response)
+  end
+
+  it "sends documented invoice fields and verifies TLS with no retries" do
+    expect(http).to receive(:use_ssl=).with(true)
+    expect(http).to receive(:verify_mode=).with(OpenSSL::SSL::VERIFY_PEER)
+    expect(http).to receive(:max_retries=).with(0)
+    expect(http).to receive(:request) do |request|
+      expect(request).to be_a(Net::HTTP::Post)
+      expect(request.path).to eq("/api/merchant/invoice/create")
+      expect(request["X-Token"]).to eq("offline-token")
+      expect(JSON.parse(request.body)).to eq("amount" => 4200, "ccy" => 980,
+        "merchantPaymInfo" => { "reference" => "req_1" }, "paymentType" => "debit")
+      response
+    end
+    expect(client.create_invoice(amount_minor: 4200, currency: "UAH", reference: "req_1").fetch("invoiceId")).to eq("invoice_1")
+  end
+
+  it "reads invoice status by ID using an authenticated GET" do
+    allow(response).to receive(:body).and_return('{"invoiceId":"invoice_1","status":"created"}')
+    expect(http).to receive(:request) do |request|
+      expect(request).to be_a(Net::HTTP::Get)
+      expect(request.path).to eq("/api/merchant/invoice/status?invoiceId=invoice_1")
+      expect(request["X-Token"]).to eq("offline-token")
+      response
+    end
+    expect(client.invoice_status(invoice_id: "invoice_1").fetch("status")).to eq("created")
+  end
+
+  it "rejects unsupported currency, nonpositive amounts, malformed IDs and unsafe configuration before HTTP" do
+    expect(factory).not_to receive(:new)
+    expect { client.create_invoice(amount_minor: 0, currency: "UAH", reference: "req_1") }.to raise_error(ArgumentError)
+    expect { client.create_invoice(amount_minor: 10, currency: "USD", reference: "req_1") }.to raise_error(ArgumentError)
+    expect { client.invoice_status(invoice_id: "bad&query") }.to raise_error(ArgumentError)
+    expect { described_class.new(token: "live", mode: :production) }.to raise_error(ArgumentError)
+    expect { described_class.new(token: "", mode: :test) }.to raise_error(ArgumentError)
+    expect(client.inspect).not_to include("offline-token")
+  end
+
+  it "rejects HTTP errors and redirects without exposing provider bodies" do
+    allow(response).to receive(:code).and_return("302")
+    allow(response).to receive(:body).and_return("sensitive")
+    expect { client.invoice_status(invoice_id: "invoice_1") }.to raise_error(described_class::ResponseError, "Mono API returned HTTP 302")
+  end
+
+  it "rejects malformed response JSON" do
+    allow(response).to receive(:body).and_return("sensitive invalid JSON")
+    expect { client.invoice_status(invoice_id: "invoice_1") }.to raise_error(described_class::InvalidResponseError, "Mono returned invalid JSON")
+  end
+
+  it "does not repeat a checkout after a timeout" do
+    expect(http).to receive(:request).once.and_raise(Net::ReadTimeout, "private")
+    expect { client.create_invoice(amount_minor: 4200, currency: "UAH", reference: "req_1") }.to raise_error(described_class::TransportError, "Mono API request failed")
+  end
+end
