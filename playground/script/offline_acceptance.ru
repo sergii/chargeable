@@ -13,12 +13,16 @@ ActiveRecord::Migration.verbose = false
 ActiveRecord::MigrationContext.new(Rails.root.join("../db/migrate").to_s).migrate
 SandboxBilling.prepare!
 
-client = Chargeable::Creem::Client.new(api_key: "offline-test", mode: :test)
-def client.create_checkout(product_id:, request_id:, customer_id: nil)
-  raise "Unexpected offline checkout request" unless product_id == "prod_test" && request_id && customer_id.nil?
+# Redirect only the test transport to an independent TLS service; retain the real HTTP client.
+factory = Object.new
+def factory.new(host, port)
+  raise "Unexpected provider endpoint" unless host == "test-api.creem.io" && port == 443
 
-  { "id" => "ch_test", "mode" => "test", "status" => "pending", "checkout_url" => "https://checkout.creem.io/ch_test" }
+  Net::HTTP.new("127.0.0.1", 39178, nil).tap do |http|
+    http.ca_file = ENV.fetch("CREEM_EMULATOR_CERT")
+  end
 end
+client = Chargeable::Creem::Client.new(api_key: "offline-test", mode: :test, http_factory: factory)
 adapter = Chargeable::Creem::Adapter.new(client: client, account_key: SandboxBilling::ACCOUNT_KEY, webhook_secret: "offline-secret")
 SandboxBilling.define_singleton_method(:adapter) { adapter }
 
