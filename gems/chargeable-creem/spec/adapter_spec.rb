@@ -40,6 +40,13 @@ RSpec.describe Chargeable::Creem::Adapter do
     expect { adapter.create_hosted_checkout(**arguments) }.to raise_error(Chargeable::Creem::Client::InvalidResponseError)
   end
 
+  it "rejects an echoed request or product mismatch" do
+    [response.merge("request_id" => "other"), response.merge("product" => { "id" => "other" })].each do |invalid|
+      allow(client).to receive(:create_checkout).and_return(invalid)
+      expect { adapter.create_hosted_checkout(**arguments) }.to raise_error(Chargeable::Creem::Client::InvalidResponseError)
+    end
+  end
+
   it "rejects missing IDs and unsafe redirect URLs" do
     invalid_responses = [
       response.merge("id" => nil),
