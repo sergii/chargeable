@@ -13,4 +13,7 @@
 - Opt-in HTTPS invoice callback, authenticated public-key retrieval, and raw-body ECDSA/SHA-256 verification.
 - Allowlisted invoice revisions with provider timestamps and scoped receipt deduplication.
 
-No payment settlement confirmation, automatic key rotation, recurring payments, production support, or publication yet.
+- Authenticated invoice reconciliation and a persisted one-time Payment snapshot; exact invoice, merchant reference, currency and amount matching.
+- Conservative handling of stale revisions, unknown states, unexpected final amounts and cancellation evidence.
+
+No full settlement ledger, automatic key rotation, recurring payments, production support, or publication yet.
