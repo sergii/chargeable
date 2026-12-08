@@ -93,7 +93,15 @@ begin
   abort "Mono unexpectedly accepted checkout"
 rescue Chargeable::UnsupportedCapabilityError
 end
-puts "PASS: independently installed Mono creates pending amount-based checkout without Creem"
+key = OpenSSL::PKey::EC.generate("prime256v1")
+signed_provider = Chargeable.providers.fetch(:mono).new(client: client, account_key: "merchant", webhook_public_key: Base64.strict_encode64(key.public_to_pem))
+body = JSON.generate(invoiceId: session.id, status: "success", amount: 4200, finalAmount: 4200, ccy: 980, reference: "req-mono", modifiedDate: "2026-12-08T12:00:01Z")
+signature = Base64.strict_encode64(key.sign("SHA256", body))
+receipt = Chargeable::Webhooks.receive(adapter: signed_provider, raw_body: body, signature: signature)
+duplicate = Chargeable::Webhooks.receive(adapter: signed_provider, raw_body: body, signature: signature)
+abort "Installed Mono verifier failed" unless receipt.id == duplicate.id && receipt.event_type == "invoice.status" && receipt.external_object_id == session.id
+abort "Webhook unexpectedly changed checkout" unless attempt.reload.status == :pending
+puts "PASS: independently installed Mono creates pending checkout and journals verified invoice revisions without Creem"
 RUBY
 
 gem install --local "$work/chargeable-creem.gem" --no-document
