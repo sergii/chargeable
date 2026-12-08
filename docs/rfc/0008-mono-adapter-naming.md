@@ -1,6 +1,6 @@
 # RFC 0008: Mono adapter naming
 
-Status: naming agreed; implementation proposed, not part of v0.0.1.
+Status: naming agreed; scaffold approved by the owner. Live implementation remains outside the v0.0.1 Creem acceptance scope.
 
 ## Naming decision
 
@@ -20,4 +20,4 @@ References:
 
 ## Scope gate
 
-Do not scaffold or publish a third gem until Creem live acceptance is complete and the next adapter scope is approved. Keep the existing two-gem architecture for v0.0.1.
+The owner approved creating the independent Mono scaffold. Its capabilities must remain empty until the Mono API contract is reviewed. Do not publish Mono or treat it as a working payment integration. The original Creem live acceptance gate is unchanged.
