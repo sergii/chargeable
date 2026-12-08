@@ -64,6 +64,7 @@ module Chargeable
         # Conflicting bodies at the same revision require reconciliation.
         revision = Digest::SHA256.hexdigest(JSON.generate([data["invoiceId"], modified_at.iso8601(3)]))
         normalized = data.slice("status", "amount", "ccy", "finalAmount", "reference")
+        normalized["cancellation_present"] = true if !data["cancelList"].nil? && data["cancelList"] != []
         Chargeable::Webhooks::Event.new(
           id: "invoice_#{revision}", type: "invoice.status", external_object_id: data["invoiceId"],
           occurred_at: modified_at, data: normalized, digest: Digest::SHA256.hexdigest(raw_body)
