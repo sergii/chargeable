@@ -11,6 +11,7 @@ RSpec.shared_examples "a provider" do |expected_capabilities|
     checkout: { create_checkout: { customer_reference: "account", price_reference: "monthly" } },
     hosted_checkout: { create_hosted_checkout: { customer_reference: "account", price_reference: "monthly", external_kind: "product", external_id: "prod", request_id: "req" } },
     amount_hosted_checkout: { create_amount_checkout: { customer_reference: "account", price_reference: "monthly", amount_minor: 1000, currency: "UAH", request_id: "req" } },
+    payment_confirmation: { payment_snapshot: { external_checkout_id: "invoice_1" }, payment_notice: { receipt: nil } },
     webhook_verification: { verify_webhook: { raw_body: "{}", signature: "a" * 64 } },
     checkout_correlation: { checkout_completion: { receipt: nil } },
     subscription_lifecycle: { subscription_origin: { receipt: nil }, subscription_change: { receipt: nil } }
@@ -114,5 +115,16 @@ RSpec.shared_examples "an amount-based hosted checkout provider" do
       request_id: amount_arguments.fetch(:request_id), customer_reference: amount_arguments.fetch(:customer_reference),
       price_reference: amount_arguments.fetch(:price_reference), status: :pending, simulated: false)
     expect(URI.parse(result.url)).to be_a(URI::HTTPS)
+  end
+end
+
+RSpec.shared_examples "a payment confirmation provider" do
+  it "normalizes the authenticated provider read" do
+    expect(subject.supports?(:payment_confirmation)).to be(true)
+    expect(subject.payment_snapshot(external_checkout_id: expected_checkout_id)).to eq(expected_payment_snapshot)
+  end
+
+  it "normalizes a persisted invoice notice separately from the authenticated read" do
+    expect(subject.payment_notice(receipt: payment_receipt)).to eq(expected_payment_snapshot)
   end
 end
