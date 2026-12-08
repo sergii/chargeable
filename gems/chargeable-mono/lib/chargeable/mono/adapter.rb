@@ -5,7 +5,7 @@ module Chargeable
     class Adapter < Chargeable::Provider
       attr_reader :account_key
 
-      def initialize(client:, account_key:)
+      def initialize(client:, account_key:, webhook_public_key: nil)
         raise ArgumentError, "A test-mode client is required" unless client.mode == :test
         unless account_key.is_a?(String) && !account_key.strip.empty?
           raise ArgumentError, "Account key is required"
@@ -13,11 +13,20 @@ module Chargeable
 
         @client = client
         @account_key = account_key.dup.freeze
+        @webhook_verifier = WebhookVerifier.new(public_key: webhook_public_key) unless webhook_public_key.nil?
       end
 
       def provider_key = :mono
       def mode = @client.mode
-      def capabilities = [:amount_hosted_checkout].freeze
+      def capabilities
+        (@webhook_verifier ? [:amount_hosted_checkout, :webhook_verification] : [:amount_hosted_checkout]).freeze
+      end
+
+      def verify_webhook(raw_body:, signature:)
+        return super unless @webhook_verifier
+
+        @webhook_verifier.verify(raw_body: raw_body, signature: signature)
+      end
 
       def create_amount_checkout(customer_reference:, price_reference:, amount_minor:, currency:, request_id:)
         unless [customer_reference, price_reference].all? { |value| value.is_a?(String) && !value.strip.empty? }
