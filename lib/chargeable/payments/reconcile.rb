@@ -42,6 +42,10 @@ module Chargeable
         raise ReconciliationError, "Provider state is behind or conflicts with the verified notice"
       end
 
+      if notice && notice.status == :review_required && snapshot.status == :paid
+        snapshot = snapshot.with(status: :review_required)
+      end
+
       attempt.with_lock do
         verify_attempt!(attempt, scope)
         verify_snapshot!(snapshot, attempt)
