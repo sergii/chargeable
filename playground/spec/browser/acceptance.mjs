@@ -17,7 +17,7 @@ try {
     const url = new URL(route.request().url());
     if (url.origin === base) return route.continue();
     if (url.href === hosted) {
-      assert.equal(route.request().headers().authorization, undefined);
+      assert.equal((await route.request().allHeaders()).authorization, undefined);
       hostedVisits++;
       return route.fulfill({ status: 200, contentType: "text/html", body: "<h1>Offline hosted checkout fixture</h1>" });
     }
