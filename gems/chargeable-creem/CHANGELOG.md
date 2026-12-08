@@ -20,4 +20,6 @@ This file records changes to the independently packaged `chargeable-creem` adapt
 - Offline integration and OpenAPI structural-subset validation passed in CI run [29](https://github.com/sergii/chargeable/actions/runs/47955856643).
 - Actual Creem Test Mode responses, payment flow and webhook delivery still require live acceptance.
 
+Offline acceptance: [CI #46](https://github.com/sergii/chargeable/actions/runs/47963927530) passed. Live acceptance remains outstanding.
+
 The initial 0.0.1 version is not yet released.
