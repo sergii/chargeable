@@ -27,7 +27,7 @@ export PLAYGROUND_ACCEPTANCE_DB="$work/acceptance.sqlite3"
 unset DATABASE_URL PLAYGROUND_WEBHOOK_HOST
 export PLAYGROUND_ACCEPTANCE_URL="http://127.0.0.1:39177"
 
-bundle exec puma -b tcp://127.0.0.1:39177 -t 1:1 script/offline_acceptance.ru >"$work/server.log" 2>&1 &
+bundle exec puma -e test -b tcp://127.0.0.1:39177 -t 1:1 script/offline_acceptance.ru >"$work/server.log" 2>&1 &
 pid=$!
 ready=0
 for attempt in {1..60}; do
