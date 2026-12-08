@@ -10,4 +10,7 @@
 - Test-mode UAH invoice creation and authenticated invoice status retrieval via the documented merchant API.
 - Amount-based hosted checkout with a durable local attempt and strict HTTPS redirect validation.
 
-No payment settlement confirmation, webhook verification, recurring payments, production support, or publication yet.
+- Opt-in HTTPS invoice callback, authenticated public-key retrieval, and raw-body ECDSA/SHA-256 verification.
+- Allowlisted invoice revisions with provider timestamps and scoped receipt deduplication.
+
+No payment settlement confirmation, automatic key rotation, recurring payments, production support, or publication yet.

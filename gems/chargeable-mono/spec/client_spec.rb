@@ -39,6 +39,38 @@ RSpec.describe Chargeable::Mono::Client do
     expect(client.invoice_status(invoice_id: "invoice_1").fetch("status")).to eq("created")
   end
 
+  it "fetches the configured merchant public key via the authenticated endpoint" do
+    allow(response).to receive(:body).and_return('{"key":"base64-key"}')
+    expect(http).to receive(:request) do |request|
+      expect(request).to be_a(Net::HTTP::Get)
+      expect(request.path).to eq("/api/merchant/pubkey")
+      expect(request["X-Token"]).to eq("offline-token")
+      response
+    end
+    expect(client.webhook_public_key).to eq("base64-key")
+  end
+
+  it "rejects missing public keys" do
+    allow(response).to receive(:body).and_return("{}")
+    expect { client.webhook_public_key }.to raise_error(described_class::InvalidResponseError)
+  end
+
+  it "includes an explicitly configured HTTPS callback only when requested" do
+    configured = described_class.new(token: "offline-token", mode: :test,
+      webhook_url: "https://merchant.example/webhooks/mono", http_factory: factory)
+    expect(http).to receive(:request) do |request|
+      expect(JSON.parse(request.body)).to include("webHookUrl" => "https://merchant.example/webhooks/mono")
+      response
+    end
+    configured.create_invoice(amount_minor: 4200, currency: "UAH", reference: "req_1")
+  end
+
+  it "rejects invalid webhook callback URLs" do
+    ["http://merchant.example/mono", "https://user@merchant.example/mono", "https://merchant.example/mono#fragment", ""].each do |url|
+      expect { described_class.new(token: "offline-token", mode: :test, webhook_url: url) }.to raise_error(ArgumentError)
+    end
+  end
+
   it "rejects unsupported currency, nonpositive amounts, malformed IDs and unsafe configuration before HTTP" do
     expect(factory).not_to receive(:new)
     expect { client.create_invoice(amount_minor: 0, currency: "UAH", reference: "req_1") }.to raise_error(ArgumentError)
