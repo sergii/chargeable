@@ -15,7 +15,7 @@ RSpec.describe Chargeable::Mono::Adapter do
     allow(client).to receive(:create_invoice).with(amount_minor: 4200, currency: "UAH", reference: "req_1").and_return(response)
   end
 
-  it_behaves_like "a provider", [:amount_hosted_checkout, :amount_recurring_checkout, :subscription_schedule_read, :payment_confirmation]
+  it_behaves_like "a provider", [:amount_hosted_checkout, :amount_recurring_checkout, :subscription_schedule_read, :subscription_schedule_cancel, :payment_confirmation]
   it_behaves_like "an amount-based hosted checkout provider"
 
   context "with a configured webhook public key" do
@@ -29,7 +29,7 @@ RSpec.describe Chargeable::Mono::Adapter do
     let(:expected_event_type) { "invoice.status" }
     let(:expected_object_id) { "invoice_1" }
 
-    it_behaves_like "a provider", [:amount_hosted_checkout, :amount_recurring_checkout, :subscription_schedule_read, :webhook_verification, :payment_confirmation]
+    it_behaves_like "a provider", [:amount_hosted_checkout, :amount_recurring_checkout, :subscription_schedule_read, :subscription_schedule_cancel, :webhook_verification, :payment_confirmation]
     it_behaves_like "a webhook verification provider"
   end
 
