@@ -105,6 +105,16 @@ module Chargeable
           raise Client::InvalidResponseError, "Creem returned an invalid hosted checkout"
         end
 
+        if data.key?("request_id") && data["request_id"] != request_id
+          raise Client::InvalidResponseError, "Creem checkout request ID mismatch"
+        end
+        if data.key?("product")
+          returned_product = data["product"].is_a?(Hash) ? data["product"]["id"] : data["product"]
+          unless returned_product == external_id
+            raise Client::InvalidResponseError, "Creem checkout product mismatch"
+          end
+        end
+
         Checkout::HostedSession.new(
           id: data["id"], customer_reference: customer_reference, price_reference: price_reference,
           provider: provider_key, mode: mode, account_key: account_key, request_id: request_id, url: data["checkout_url"]
