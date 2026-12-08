@@ -19,7 +19,7 @@ module Chargeable
       def provider_key = :mono
       def mode = @client.mode
       def capabilities
-        (@webhook_verifier ? [:amount_hosted_checkout, :webhook_verification] : [:amount_hosted_checkout]).freeze
+        (@webhook_verifier ? [:amount_hosted_checkout, :webhook_verification, :payment_confirmation] : [:amount_hosted_checkout, :payment_confirmation]).freeze
       end
 
       def verify_webhook(raw_body:, signature:)
@@ -43,6 +43,18 @@ module Chargeable
           id: data["invoiceId"], customer_reference: customer_reference, price_reference: price_reference,
           provider: provider_key, mode: mode, account_key: account_key, request_id: request_id, url: data["pageUrl"]
         )
+      end
+
+      def payment_snapshot(external_checkout_id:)
+        PaymentSnapshot.normalize(data: @client.invoice_status(invoice_id: external_checkout_id))
+      end
+
+      def payment_notice(receipt:)
+        unless receipt && receipt.event_type == "invoice.status"
+          raise Payments::ReconciliationError, "Invalid Mono payment notice"
+        end
+        PaymentSnapshot.normalize(data: receipt.data, observed_at: receipt.occurred_at.to_time.utc,
+          invoice_id: receipt.external_object_id)
       end
 
       private
