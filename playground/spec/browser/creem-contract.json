@@ -1,0 +1,1673 @@
+{
+  "source": {
+    "repository": "armitage-labs/creem",
+    "path": "packages/sdk/openapi.json",
+    "git_blob": "28113e6eb6bd1190117340a165bd7218aa6e6ad8",
+    "openapi": "3.0.0",
+    "reviewed": "2026-12-08"
+  },
+  "components": {
+    "schemas": {
+      "CreateCheckoutRequest": {
+        "type": "object",
+        "properties": {
+          "request_id": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string"
+          },
+          "units": {
+            "type": "number"
+          },
+          "custom_price": {
+            "type": "integer"
+          },
+          "trial_period_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 400
+          },
+          "discount_code": {
+            "type": "string"
+          },
+          "affiliate_code": {
+            "type": "string"
+          },
+          "customer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CustomerRequestEntity"
+              }
+            ]
+          },
+          "custom_fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomFieldRequestEntity"
+            }
+          },
+          "custom_field": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomFieldRequestEntity"
+            }
+          },
+          "success_url": {
+            "type": "string"
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "product_id"
+        ]
+      },
+      "CustomerRequestEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "CustomFieldRequestEntity": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/CustomFieldRequestType"
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "text": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TextFieldConfig"
+              }
+            ]
+          },
+          "checkbox": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckboxFieldConfig"
+              }
+            ]
+          }
+        },
+        "required": [
+          "type",
+          "key",
+          "label"
+        ]
+      },
+      "CustomFieldRequestType": {
+        "type": "string",
+        "enum": [
+          "text",
+          "checkbox"
+        ]
+      },
+      "TextFieldConfig": {
+        "type": "object",
+        "properties": {
+          "max_length": {
+            "type": "number"
+          },
+          "min_length": {
+            "type": "number"
+          }
+        }
+      },
+      "CheckboxFieldConfig": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "CheckoutEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/EnvironmentMode"
+          },
+          "object": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "processing",
+              "completed",
+              "expired"
+            ]
+          },
+          "request_id": {
+            "type": "string"
+          },
+          "product": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/ProductEntity"
+              }
+            ]
+          },
+          "units": {
+            "type": "number"
+          },
+          "custom_price": {
+            "type": "integer"
+          },
+          "trial_period_days": {
+            "type": "integer"
+          },
+          "order": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderEntity"
+              }
+            ]
+          },
+          "subscription": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/SubscriptionEntity"
+              }
+            ]
+          },
+          "customer": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/components/schemas/CustomerEntity"
+              }
+            ]
+          },
+          "custom_fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomField"
+            }
+          },
+          "checkout_url": {
+            "type": "string"
+          },
+          "success_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "license_keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LicenseEntity"
+            }
+          },
+          "feature": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductFeatureEntity"
+              }
+            ]
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "discount": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "discountCode": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "percentage",
+                  "fixed"
+                ]
+              },
+              "amount": {
+                "type": "number"
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "forever",
+                  "once",
+                  "repeating"
+                ]
+              },
+              "durationInMonths": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "object",
+          "status",
+          "product"
+        ]
+      },
+      "EnvironmentMode": {
+        "type": "string",
+        "enum": [
+          "test",
+          "prod",
+          "sandbox"
+        ]
+      },
+      "ProductEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/EnvironmentMode"
+          },
+          "object": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "image_url": {
+            "type": "string"
+          },
+          "image_urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureEntity"
+            }
+          },
+          "usage_prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsagePriceEntity"
+            }
+          },
+          "price": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "billing_type": {
+            "$ref": "#/components/schemas/ProductBillingType"
+          },
+          "billing_period": {
+            "$ref": "#/components/schemas/ProductBillingPeriod"
+          },
+          "recurring_interval": {
+            "type": "string",
+            "nullable": true
+          },
+          "recurring_interval_count": {
+            "type": "integer",
+            "nullable": true
+          },
+          "trial_period_days": {
+            "type": "integer",
+            "nullable": true
+          },
+          "trial_price": {
+            "type": "integer",
+            "nullable": true
+          },
+          "pay_what_you_want": {
+            "type": "boolean"
+          },
+          "suggested_price": {
+            "type": "number",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProductStatus"
+          },
+          "tax_mode": {
+            "$ref": "#/components/schemas/TaxMode"
+          },
+          "business_net_pricing": {
+            "type": "boolean"
+          },
+          "tax_category": {
+            "$ref": "#/components/schemas/TaxCategory"
+          },
+          "product_url": {
+            "type": "string"
+          },
+          "default_success_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "custom_fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomField"
+            },
+            "nullable": true
+          },
+          "abandoned_cart_recovery_enabled": {
+            "type": "boolean"
+          },
+          "cancel_reason_email_enabled": {
+            "type": "boolean"
+          },
+          "external_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "metadata": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "object",
+          "name",
+          "description",
+          "price",
+          "currency",
+          "billing_type",
+          "billing_period",
+          "status",
+          "tax_mode",
+          "tax_category",
+          "external_id",
+          "metadata",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "FeatureEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ProductFeatureType"
+          },
+          "description": {
+            "type": "string"
+          },
+          "external_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "customer_credits": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CustomerCreditsFeatureEntity"
+              }
+            ],
+            "nullable": true
+          },
+          "license_key": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenseKeyFeatureEntity"
+              }
+            ]
+          },
+          "private_note": {
+            "type": "string"
+          },
+          "file": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductFileFeatureEntity"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "description",
+          "external_id"
+        ]
+      },
+      "ProductFeatureType": {
+        "type": "string",
+        "enum": [
+          "custom",
+          "file",
+          "licenseKey",
+          "customerCredits",
+          "githubRepository"
+        ]
+      },
+      "CustomerCreditsFeatureEntity": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "string"
+          },
+          "unit_label": {
+            "type": "string",
+            "nullable": true
+          },
+          "bucket_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "requires_moderation": {
+            "type": "boolean"
+          },
+          "resets_each_period": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "amount"
+        ]
+      },
+      "LicenseKeyFeatureEntity": {
+        "type": "object",
+        "properties": {
+          "activation_limit": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 2147483647
+          },
+          "expiry": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/LicenseKeyExpiryEntity"
+              },
+              {
+                "type": "object",
+                "enum": [
+                  null
+                ],
+                "nullable": true,
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "required": [
+          "activation_limit",
+          "expiry"
+        ]
+      },
+      "LicenseKeyExpiryEntity": {
+        "type": "object",
+        "properties": {
+          "interval": {
+            "$ref": "#/components/schemas/LicenseKeyExpiryInterval"
+          },
+          "interval_count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          }
+        },
+        "required": [
+          "interval",
+          "interval_count"
+        ]
+      },
+      "LicenseKeyExpiryInterval": {
+        "type": "string",
+        "enum": [
+          "day",
+          "month",
+          "year"
+        ]
+      },
+      "ProductFileFeatureEntity": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductFeatureFileEntity"
+            }
+          }
+        },
+        "required": [
+          "files"
+        ]
+      },
+      "ProductFeatureFileEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "sha256": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "file_name",
+          "type",
+          "size",
+          "sha256"
+        ]
+      },
+      "UsagePriceEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "meter_id": {
+            "type": "string"
+          },
+          "unit_price": {
+            "type": "number"
+          },
+          "free_allowance": {
+            "type": "integer"
+          },
+          "cap": {
+            "type": "integer",
+            "nullable": true
+          },
+          "settlement_mode": {
+            "$ref": "#/components/schemas/UsagePriceSettlementMode"
+          },
+          "target_account": {
+            "$ref": "#/components/schemas/UsagePriceTargetAccount"
+          },
+          "target_account_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "trial_usage_mode": {
+            "$ref": "#/components/schemas/UsagePriceTrialUsageMode"
+          }
+        },
+        "required": [
+          "id",
+          "meter_id",
+          "unit_price",
+          "free_allowance",
+          "settlement_mode",
+          "target_account",
+          "trial_usage_mode"
+        ]
+      },
+      "UsagePriceSettlementMode": {
+        "type": "string",
+        "enum": [
+          "prepaid",
+          "postpaid"
+        ]
+      },
+      "UsagePriceTargetAccount": {
+        "type": "string",
+        "enum": [
+          "shared",
+          "per_unit"
+        ]
+      },
+      "UsagePriceTrialUsageMode": {
+        "type": "string",
+        "enum": [
+          "free",
+          "accrue"
+        ]
+      },
+      "ProductBillingType": {
+        "type": "string",
+        "enum": [
+          "recurring",
+          "onetime"
+        ]
+      },
+      "ProductBillingPeriod": {
+        "type": "string",
+        "enum": [
+          "every-month",
+          "every-three-months",
+          "every-six-months",
+          "every-year",
+          "every-day",
+          "once",
+          "custom"
+        ]
+      },
+      "ProductStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "archived"
+        ]
+      },
+      "TaxMode": {
+        "type": "string",
+        "enum": [
+          "inclusive",
+          "exclusive"
+        ]
+      },
+      "TaxCategory": {
+        "type": "string",
+        "enum": [
+          "saas",
+          "digital-goods-service",
+          "ebooks"
+        ]
+      },
+      "CustomField": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/CustomFieldType"
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "optional": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "text": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Text"
+              }
+            ],
+            "nullable": true
+          },
+          "checkbox": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Checkbox"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "type",
+          "key",
+          "label"
+        ]
+      },
+      "CustomFieldType": {
+        "type": "string",
+        "enum": [
+          "text",
+          "checkbox"
+        ]
+      },
+      "Text": {
+        "type": "object",
+        "properties": {
+          "max_length": {
+            "type": "number",
+            "nullable": true
+          },
+          "minimum_length": {
+            "type": "number",
+            "nullable": true
+          },
+          "value": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "Checkbox": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "nullable": true
+          },
+          "value": {
+            "type": "boolean",
+            "nullable": true
+          }
+        }
+      },
+      "OrderEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/EnvironmentMode"
+          },
+          "object": {
+            "type": "string"
+          },
+          "customer": {
+            "type": "string",
+            "nullable": true
+          },
+          "product": {
+            "type": "string"
+          },
+          "transaction": {
+            "type": "string",
+            "nullable": true
+          },
+          "discount": {
+            "type": "string",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number"
+          },
+          "sub_total": {
+            "type": "number"
+          },
+          "tax_amount": {
+            "type": "number"
+          },
+          "discount_amount": {
+            "type": "number"
+          },
+          "amount_due": {
+            "type": "number"
+          },
+          "amount_paid": {
+            "type": "number"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "fx_amount": {
+            "type": "number",
+            "nullable": true
+          },
+          "fx_currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "fx_rate": {
+            "type": "number",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "type": {
+            "$ref": "#/components/schemas/OrderType"
+          },
+          "affiliate": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recovered": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "object",
+          "product",
+          "amount",
+          "currency",
+          "status",
+          "type",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "OrderStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "paid"
+        ]
+      },
+      "OrderType": {
+        "type": "string",
+        "enum": [
+          "recurring",
+          "onetime"
+        ]
+      },
+      "SubscriptionEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/EnvironmentMode"
+          },
+          "object": {
+            "type": "string"
+          },
+          "product": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProductEntity"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "customer": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CustomerEntity"
+              },
+              {
+                "type": "string"
+              }
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionItemEntity"
+            }
+          },
+          "collection_method": {
+            "$ref": "#/components/schemas/SubscriptionCollectionMethod"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SubscriptionStatus"
+          },
+          "last_transaction_id": {
+            "type": "string"
+          },
+          "last_transaction": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionEntity"
+              }
+            ]
+          },
+          "last_transaction_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "next_transaction_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "current_period_start_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "current_period_end_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canceled_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "discount": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "discountCode": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "percentage",
+                  "fixed"
+                ]
+              },
+              "amount": {
+                "type": "number"
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "forever",
+                  "once",
+                  "repeating"
+                ]
+              },
+              "durationInMonths": {
+                "type": "number"
+              }
+            }
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "recovered": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "object",
+          "product",
+          "customer",
+          "collection_method",
+          "status",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "CustomerEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/EnvironmentMode"
+          },
+          "object": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "metadata": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          },
+          "country": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^[A-Z]{2}$"
+          },
+          "external_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "object",
+          "email",
+          "country",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "SubscriptionItemEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/EnvironmentMode"
+          },
+          "object": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string"
+          },
+          "price_id": {
+            "type": "string"
+          },
+          "units": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "object"
+        ]
+      },
+      "SubscriptionCollectionMethod": {
+        "type": "string",
+        "enum": [
+          "charge_automatically"
+        ]
+      },
+      "SubscriptionStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "canceled",
+          "unpaid",
+          "paused",
+          "trialing",
+          "scheduled_cancel",
+          "past_due"
+        ]
+      },
+      "TransactionEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/EnvironmentMode"
+          },
+          "object": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "amount_paid": {
+            "type": "number",
+            "nullable": true
+          },
+          "discount_amount": {
+            "type": "number",
+            "nullable": true
+          },
+          "currency": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/TransactionType"
+          },
+          "tax_country": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^[A-Z]{2}$"
+          },
+          "tax_amount": {
+            "type": "number",
+            "nullable": true
+          },
+          "status": {
+            "$ref": "#/components/schemas/TransactionStatus"
+          },
+          "refunded_amount": {
+            "type": "number",
+            "nullable": true
+          },
+          "order": {
+            "type": "string",
+            "nullable": true
+          },
+          "subscription": {
+            "type": "string",
+            "nullable": true
+          },
+          "customer": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string"
+          },
+          "period_start": {
+            "type": "number"
+          },
+          "period_end": {
+            "type": "number"
+          },
+          "created_at": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "object",
+          "amount",
+          "currency",
+          "type",
+          "status",
+          "created_at"
+        ]
+      },
+      "TransactionType": {
+        "type": "string",
+        "enum": [
+          "payment",
+          "invoice"
+        ]
+      },
+      "TransactionStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "paid",
+          "refunded",
+          "partialRefund",
+          "chargedBack",
+          "uncollectible",
+          "declined",
+          "canceled",
+          "void"
+        ]
+      },
+      "LicenseEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/EnvironmentMode"
+          },
+          "object": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/LicenseStatus"
+          },
+          "key": {
+            "type": "string"
+          },
+          "activation": {
+            "type": "number"
+          },
+          "activation_limit": {
+            "type": "number",
+            "nullable": true
+          },
+          "expires_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "instance": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenseInstanceEntity"
+              }
+            ],
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "object",
+          "product_id",
+          "status",
+          "key",
+          "activation",
+          "created_at"
+        ]
+      },
+      "LicenseStatus": {
+        "type": "string",
+        "enum": [
+          "inactive",
+          "active",
+          "expired",
+          "disabled"
+        ]
+      },
+      "LicenseInstanceEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/EnvironmentMode"
+          },
+          "object": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "deactivated"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "object",
+          "name",
+          "status",
+          "created_at"
+        ]
+      },
+      "ProductFeatureEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "type": {
+            "$ref": "#/components/schemas/ProductFeatureType",
+            "nullable": true
+          },
+          "private_note": {
+            "type": "string",
+            "nullable": true
+          },
+          "file": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FileFeatureEntity"
+              }
+            ],
+            "nullable": true
+          },
+          "license_key": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenseEntity"
+              }
+            ],
+            "nullable": true
+          },
+          "customer_credits": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CustomerCreditsFeatureEntity"
+              }
+            ],
+            "nullable": true
+          },
+          "license": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LicenseEntity"
+              }
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "FileFeatureEntity": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureFileEntity"
+            }
+          }
+        },
+        "required": [
+          "files"
+        ]
+      },
+      "FeatureFileEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "file_name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "size": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "file_name",
+          "url",
+          "type",
+          "size"
+        ]
+      },
+      "WebhookCheckoutCompletedEventEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "eventType": {
+            "type": "string",
+            "enum": [
+              "checkout.completed"
+            ]
+          },
+          "created_at": {
+            "type": "number"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CheckoutEntity"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "eventType",
+          "created_at",
+          "object"
+        ]
+      },
+      "WebhookSubscriptionPaidEventEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "eventType": {
+            "type": "string",
+            "enum": [
+              "subscription.paid"
+            ]
+          },
+          "created_at": {
+            "type": "number"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WebhookSubscriptionEntity"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "eventType",
+          "created_at",
+          "object"
+        ]
+      },
+      "WebhookSubscriptionEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/EnvironmentMode"
+          },
+          "object": {
+            "type": "string"
+          },
+          "product": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductEntity"
+              }
+            ]
+          },
+          "customer": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CustomerEntity"
+              }
+            ]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubscriptionItemEntity"
+            }
+          },
+          "collection_method": {
+            "$ref": "#/components/schemas/SubscriptionCollectionMethod"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SubscriptionStatus"
+          },
+          "last_transaction_id": {
+            "type": "string"
+          },
+          "last_transaction": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionEntity"
+              }
+            ]
+          },
+          "last_transaction_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "next_transaction_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "current_period_start_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "current_period_end_date": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canceled_at": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "discount": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "discountCode": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "percentage",
+                  "fixed"
+                ]
+              },
+              "amount": {
+                "type": "number"
+              },
+              "duration": {
+                "type": "string",
+                "enum": [
+                  "forever",
+                  "once",
+                  "repeating"
+                ]
+              },
+              "durationInMonths": {
+                "type": "number"
+              }
+            }
+          },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "recovered": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "mode",
+          "object",
+          "product",
+          "customer",
+          "collection_method",
+          "status",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "WebhookSubscriptionCanceledEventEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "eventType": {
+            "type": "string",
+            "enum": [
+              "subscription.canceled"
+            ]
+          },
+          "created_at": {
+            "type": "number"
+          },
+          "object": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WebhookSubscriptionEntity"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "eventType",
+          "created_at",
+          "object"
+        ]
+      }
+    }
+  }
+}
