@@ -23,4 +23,6 @@
 
 - Independent loopback TypeScript TLS emulator and Chromium acceptance scenarios for invoice reconciliation, signed callbacks, recurring schedules, provisional charge history and cancellation.
 
+Offline acceptance: [CI #46](https://github.com/sergii/chargeable/actions/runs/47963927530) passed. Live acceptance remains outstanding.
+
 No full settlement ledger, automatic key rotation, recurring charge reconciliation, production support, or publication yet.
