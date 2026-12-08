@@ -22,4 +22,25 @@ end
 adapter = Chargeable::Creem::Adapter.new(client: client, account_key: SandboxBilling::ACCOUNT_KEY, webhook_secret: "offline-secret")
 SandboxBilling.define_singleton_method(:adapter) { adapter }
 
-run Rails.application
+# Preserve and assert the real controller redirect before replacing its destination.
+# This wrapper is available only in the isolated acceptance Rack entrypoint.
+run lambda { |env|
+  if env["PATH_INFO"] == "/__offline_hosted_checkout" && env["REQUEST_METHOD"] == "GET"
+    next [200, { "content-type" => "text/html; charset=utf-8" }, ["<h1>Offline hosted checkout fixture</h1>"]]
+  end
+
+  status, headers, body = Rails.application.call(env)
+  location = headers["location"] || headers["Location"]
+  if location && location.match?(%r{\A(?:https?:)?//}i) && !location.start_with?(ENV.fetch("PLAYGROUND_ACCEPTANCE_URL") + "/")
+    unless env["PATH_INFO"] == "/sandbox/checkout" && env["REQUEST_METHOD"] == "POST" &&
+           status == 303 && location == "https://checkout.creem.io/ch_test"
+      body.close if body.respond_to?(:close)
+      next [502, { "content-type" => "text/plain" }, ["Unexpected external redirect in offline acceptance"]]
+    end
+    headers = headers.dup
+    headers.delete("Location")
+    headers["location"] = "/__offline_hosted_checkout"
+    headers["x-offline-original-location"] = location
+  end
+  [status, headers, body]
+}
