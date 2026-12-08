@@ -68,6 +68,12 @@ RSpec.describe Chargeable::Mono::Adapter do
     expect(subject.supports?(:subscription_lifecycle)).to be(false)
   end
 
+  context "with experimental charge history" do
+    subject { described_class.new(client: client, account_key: "merchant", experimental_charge_history: true) }
+    it_behaves_like "a provider", [:amount_hosted_checkout, :amount_recurring_checkout, :subscription_schedule_read,
+      :subscription_schedule_cancel, :subscription_charge_history, :payment_confirmation]
+  end
+
   it "registers the Mono provider explicitly" do
     expect(Chargeable.providers.fetch(:mono)).to eq(described_class)
     expect(subject.provider_key).to eq(:mono)
