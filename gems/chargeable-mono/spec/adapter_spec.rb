@@ -1,4 +1,5 @@
 require "spec_helper"
+require "digest"
 require "chargeable-mono"
 require_relative "../../../spec/contracts/shared/provider"
 
@@ -16,6 +17,21 @@ RSpec.describe Chargeable::Mono::Adapter do
 
   it_behaves_like "a provider", [:amount_hosted_checkout]
   it_behaves_like "an amount-based hosted checkout provider"
+
+  context "with a configured webhook public key" do
+    let(:key) { OpenSSL::PKey::EC.generate("prime256v1") }
+    subject { described_class.new(client: client, account_key: "merchant", webhook_public_key: Base64.strict_encode64(key.public_to_pem)) }
+    let(:signed_body) { JSON.generate(invoiceId: "invoice_1", status: "success", amount: 4200, ccy: 980, reference: "req_1", modifiedDate: "2026-12-08T12:00:01Z") }
+    let(:valid_signature) { Base64.strict_encode64(key.sign("SHA256", signed_body)) }
+    let(:invalid_signature) { "invalid" }
+    let(:signature_error) { Chargeable::Mono::WebhookVerifier::InvalidSignature }
+    let(:expected_event_id) { "invoice_#{Digest::SHA256.hexdigest(JSON.generate(["invoice_1", "2026-12-08T12:00:01.000Z"]))}" }
+    let(:expected_event_type) { "invoice.status" }
+    let(:expected_object_id) { "invoice_1" }
+
+    it_behaves_like "a provider", [:amount_hosted_checkout, :webhook_verification]
+    it_behaves_like "a webhook verification provider"
+  end
 
   it "registers the Mono provider explicitly" do
     expect(Chargeable.providers.fetch(:mono)).to eq(described_class)
