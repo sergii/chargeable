@@ -1,0 +1,101 @@
+require "net/http"
+require "json"
+require "uri"
+require "openssl"
+
+module Chargeable
+  module Mono
+    class Client
+      BASE_URL = "https://api.monobank.ua".freeze
+      CURRENCIES = { "UAH" => 980 }.freeze
+
+      class Error < Chargeable::Error; end
+      class TransportError < Error; end
+      class InvalidResponseError < Error; end
+
+      class ResponseError < Error
+        attr_reader :status
+
+        def initialize(status)
+          @status = status
+          super("Mono API returned HTTP #{status}")
+        end
+      end
+
+      attr_reader :mode
+
+      # Mono uses the same endpoint for test and live tokens. The caller must supply a test token.
+      def initialize(token:, mode:, http_factory: Net::HTTP)
+        raise ArgumentError, "Only test-mode integration is supported" unless mode == :test
+        unless token.is_a?(String) && !token.strip.empty? && !token.match?(/[\r\n]/)
+          raise ArgumentError, "A valid Mono test token is required"
+        end
+
+        @mode = mode
+        @token = token.dup.freeze
+        @http_factory = http_factory
+      end
+
+      def inspect
+        "#<#{self.class} mode=#{mode}>"
+      end
+
+      def create_invoice(amount_minor:, currency:, reference:)
+        unless amount_minor.is_a?(Integer) && amount_minor.between?(1, 2**63 - 1)
+          raise ArgumentError, "A positive integer amount is required"
+        end
+        ccy = CURRENCIES.fetch(currency) { raise ArgumentError, "Unsupported currency" }
+        validate_identifier!(reference)
+        request_json(Net::HTTP::Post, "/api/merchant/invoice/create", payload: {
+          amount: amount_minor, ccy: ccy, merchantPaymInfo: { reference: reference }, paymentType: "debit"
+        })
+      end
+
+      def invoice_status(invoice_id:)
+        validate_identifier!(invoice_id)
+        request_json(Net::HTTP::Get, "/api/merchant/invoice/status", query: { invoiceId: invoice_id })
+      end
+
+      private
+
+      def validate_identifier!(value)
+        unless value.is_a?(String) && value.match?(/\A[a-zA-Z0-9_-]{1,128}\z/)
+          raise ArgumentError, "Invalid invoice identifier or reference"
+        end
+      end
+
+      def request_json(method, path, payload: nil, query: nil)
+        uri = URI("#{BASE_URL}#{path}")
+        uri.query = URI.encode_www_form(query) if query
+        request = method.new(uri)
+        request["X-Token"] = @token
+        request["Accept"] = "application/json"
+        if payload
+          request["Content-Type"] = "application/json"
+          request.body = JSON.generate(payload)
+        end
+
+        http = @http_factory.new(uri.host, uri.port)
+        http.use_ssl = true
+        http.verify_mode = OpenSSL::SSL::VERIFY_PEER
+        http.open_timeout = 5
+        http.read_timeout = 15
+        http.write_timeout = 15
+        # Do not repeat an invoice creation after an ambiguous transport failure.
+        http.max_retries = 0
+        response = http.start { |connection| connection.request(request) }
+        status = response.code.to_i
+        raise ResponseError, status unless (200..299).cover?(status)
+
+        data = JSON.parse(response.body.to_s)
+        raise InvalidResponseError, "Mono returned a non-object response" unless data.is_a?(Hash)
+
+        data
+      rescue JSON::ParserError
+        raise InvalidResponseError, "Mono returned invalid JSON", cause: nil
+      rescue Timeout::Error, IOError, SystemCallError, SocketError, OpenSSL::SSL::SSLError
+        raise TransportError, "Mono API request failed", cause: nil
+      end
+    end
+  end
+end
