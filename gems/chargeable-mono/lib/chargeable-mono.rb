@@ -1,0 +1,5 @@
+require "chargeable"
+require "chargeable/mono/version"
+require "chargeable/mono/adapter"
+
+Chargeable.providers.register(:mono, Chargeable::Mono::Adapter)
