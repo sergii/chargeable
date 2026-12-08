@@ -51,6 +51,21 @@ RSpec.describe Chargeable::Creem::WebhookVerifier do
     expect { verifier.verify(raw_body: body, signature: sign(body)) }.to raise_error(described_class::InvalidEvent)
   end
 
+  it "normalizes expanded subscription relations without storing nested PII" do
+    envelope["object"]["subscription"] = { "id" => "sub_1", "mode" => "test", "status" => "active",
+      "customer" => { "id" => "cust_1", "email" => "private@example.test" }, "product" => { "id" => "prod_1" } }
+    event = verifier.verify(raw_body: body, signature: sign(body))
+    expect(event.data.fetch("subscription")).to eq("id" => "sub_1", "status" => "active", "customer" => "cust_1", "product" => "prod_1")
+    expect(event.data.to_json).not_to include("private@example.test")
+  end
+
+  it "accepts prod only for the production scope" do
+    envelope["object"]["mode"] = "prod"
+    production = described_class.new(secret: secret, mode: :production)
+    expect(production.verify(raw_body: body, signature: sign(body)).id).to eq("evt_1")
+    expect { verifier.verify(raw_body: body, signature: sign(body)) }.to raise_error(described_class::InvalidEvent)
+  end
+
   it "accepts events omitting mode using the trusted endpoint scope" do
     envelope["object"].delete("mode")
     expect(verifier.verify(raw_body: body, signature: sign(body)).id).to eq("evt_1")
