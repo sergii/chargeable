@@ -33,9 +33,12 @@ jobs:
           fi
       - name: Check Ruby syntax
         run: |
-          git ls-files -z -- '*.rb' '*.gemspec' '*Gemfile' '*Rakefile' | xargs -0 -r -n 1 ruby -c
+          git ls-files -z -- '*.rb' '*.ru' '*.gemspec' '*Gemfile' '*Rakefile' | xargs -0 -r -n 1 ruby -c
       - name: Check shell syntax
-        run: bash -n script/verify-packed-gems
+        run: |
+          bash -n script/verify-packed-gems
+          bash -n playground/script/verify_browser.sh
+          node --check playground/spec/browser/acceptance.mjs
 
   test:
     name: Specs
@@ -72,9 +75,36 @@ jobs:
       - name: Offline HTTP acceptance
         run: RAILS_ENV=test bundle exec rails runner script/verify_sandbox.rb
 
+  browser:
+    name: Ephemeral Linux browser acceptance
+    needs: playground
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: playground
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '4.0'
+          working-directory: playground
+          bundler-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned browser harness
+        working-directory: playground/spec/browser
+        run: npm install --ignore-scripts --no-audit --no-fund --package-lock=false
+      - name: Install Chromium
+        working-directory: playground/spec/browser
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Start, exercise and destroy isolated playground
+        run: bash script/verify_browser.sh
+
   packed-gems:
     name: Independent gem packages
-    needs: playground
+    needs: browser
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
