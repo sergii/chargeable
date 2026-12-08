@@ -8,6 +8,7 @@ trap 'rm -rf "$work"' EXIT
 # Build each package from its own gemspec, without Bundler path dependencies.
 (cd "$root" && gem build chargeable.gemspec --output "$work/chargeable.gem")
 (cd "$root/gems/chargeable-creem" && gem build chargeable-creem.gemspec --output "$work/chargeable-creem.gem")
+(cd "$root/gems/chargeable-mono" && gem build chargeable-mono.gemspec --output "$work/chargeable-mono.gem")
 
 # Install into an isolated gem environment outside the source repository.
 unset BUNDLE_GEMFILE BUNDLE_BIN_PATH RUBYOPT RUBYLIB
@@ -19,8 +20,10 @@ gem install sqlite3 --version "~> 2.0" --no-document
 gem install --local "$work/chargeable.gem" --no-document
 
 ruby -rchargeable <<'RUBY'
-abort "Adapter unexpectedly installed" unless Gem::Specification.find_all_by_name("chargeable-creem").empty?
-abort "Adapter unexpectedly loaded" if defined?(Chargeable::Creem)
+%w[chargeable-creem chargeable-mono].each do |name|
+  abort "Adapter unexpectedly installed" unless Gem::Specification.find_all_by_name(name).empty?
+end
+abort "Adapter unexpectedly loaded" if defined?(Chargeable::Creem) || defined?(Chargeable::Mono)
 spec = Gem.loaded_specs.fetch("chargeable")
 abort "Core loaded outside isolated gem home" unless spec.full_gem_path.start_with?(ENV.fetch("GEM_HOME") + "/")
 abort "Core depends on an adapter" if spec.runtime_dependencies.any? { |dependency| dependency.name.start_with?("chargeable-") }
@@ -50,7 +53,27 @@ receipt = Chargeable::Webhooks::Receipt.create!(provider: "fake", mode: "test", 
 abort "Installed webhook receipt failed" unless receipt.persisted?
 attempt = Chargeable::Checkout::Attempt.create!(identity: identity, price: price, provider: "fake", mode: "test", account_key: "local", request_id: "req-local", external_kind: "price", external_id: "local-price", amount_minor: 2900, currency: "USD")
 abort "Installed attempt failed" unless attempt.persisted? && attempt.status == :unresolved
-puts "PASS: standalone installed Chargeable boots and works without Creem"
+puts "PASS: standalone installed Chargeable boots and works without adapters"
+RUBY
+
+gem install --local "$work/chargeable-mono.gem" --no-document
+ruby -rchargeable-mono <<'RUBY'
+core = Gem.loaded_specs.fetch("chargeable")
+mono = Gem.loaded_specs.fetch("chargeable-mono")
+abort "Mono loaded outside isolated gem home" unless mono.full_gem_path.start_with?(ENV.fetch("GEM_HOME") + "/")
+abort "Mono depends on unexpected gems" unless mono.runtime_dependencies.map(&:name) == ["chargeable"]
+abort "Mono core version mismatch" unless mono.runtime_dependencies.first.requirement.satisfied_by?(core.version)
+abort "Development files leaked into Mono" if mono.files.any? { |file| file.match?(%r{\A(?:gems|playground|spec|\.github|script)/}) }
+abort "Creem unexpectedly installed" unless Gem::Specification.find_all_by_name("chargeable-creem").empty?
+abort "Creem unexpectedly loaded" if defined?(Chargeable::Creem)
+provider = Chargeable.providers.fetch(:mono).new
+abort "Invalid Mono scaffold" unless provider.is_a?(Chargeable::Mono::Adapter) && provider.provider_key == :mono && provider.capabilities.empty?
+begin
+  provider.create_checkout(customer_reference: "account", price_reference: "monthly")
+  abort "Mono unexpectedly accepted checkout"
+rescue Chargeable::UnsupportedCapabilityError
+end
+puts "PASS: independently installed Mono registers and fails closed without Creem"
 RUBY
 
 gem install --local "$work/chargeable-creem.gem" --no-document
@@ -110,4 +133,12 @@ receipt = Chargeable::Webhooks.receive(adapter: provider, raw_body: body, signat
 subscription = Chargeable::Subscriptions.apply(receipt: receipt, adapter: provider)
 abort "Installed subscription lifecycle failed" unless subscription.status == "active" && subscription.last_transaction_id == "tran_test"
 puts "PASS: independently installed gems correlate checkout and apply a verified subscription period offline"
+RUBY
+
+# Verify opt-in adapter registration does not collide when both packages are installed.
+ruby -rchargeable-creem -rchargeable-mono <<'RUBY'
+abort "Creem registry collision" unless Chargeable.providers.fetch(:creem) == Chargeable::Creem::Adapter
+abort "Mono registry collision" unless Chargeable.providers.fetch(:mono) == Chargeable::Mono::Adapter
+abort "Fake registry collision" unless Chargeable.providers.fetch(:fake) == Chargeable::Providers::Fake
+puts "PASS: all three installed gems coexist"
 RUBY
