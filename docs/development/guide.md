@@ -7,7 +7,7 @@ Rails-first, provider-agnostic billing infrastructure for Ruby on Rails.
 ## Repository
 
 - Root: `chargeable` Rails engine and provider contracts.
-- `gems/chargeable-creem`: independently packaged Creem adapter skeleton.
+- `gems/chargeable-creem`: independently packaged Creem adapter.
 - `playground/`: standalone Rails reference application.
 - `spec/dummy/`: minimal Rails integration test application.
 
@@ -26,7 +26,7 @@ bundle install
 bin/rails server
 ```
 
-The playground exposes a local fake checkout demonstration, never a real payment. The Creem adapter exposes hosted checkout; offline acceptance does not establish production readiness.
+The playground defaults to local fake checkout. An opt-in test-mode harness is described in [Sandbox acceptance](sandbox-acceptance.md). Offline acceptance does not establish live sandbox or production readiness.
 
 See [ADR-0001](../adr/0001-rails-first.md), the [module map](../architecture/module-map.md), and [roadmap](../planning/roadmap.md).
 
