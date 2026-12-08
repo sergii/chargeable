@@ -1,7 +1,52 @@
+require "uri"
+
 module Chargeable
   module Mono
     class Adapter < Chargeable::Provider
+      attr_reader :account_key
+
+      def initialize(client:, account_key:)
+        raise ArgumentError, "A test-mode client is required" unless client.mode == :test
+        unless account_key.is_a?(String) && !account_key.strip.empty?
+          raise ArgumentError, "Account key is required"
+        end
+
+        @client = client
+        @account_key = account_key.dup.freeze
+      end
+
       def provider_key = :mono
+      def mode = @client.mode
+      def capabilities = [:amount_hosted_checkout].freeze
+
+      def create_amount_checkout(customer_reference:, price_reference:, amount_minor:, currency:, request_id:)
+        unless [customer_reference, price_reference].all? { |value| value.is_a?(String) && !value.strip.empty? }
+          raise ArgumentError, "Customer and price references are required"
+        end
+
+        data = @client.create_invoice(amount_minor: amount_minor, currency: currency, reference: request_id)
+        unless data.is_a?(Hash) && data["invoiceId"].is_a?(String) &&
+               data["invoiceId"].match?(/\A[a-zA-Z0-9_-]{1,128}\z/) && valid_page_url?(data["pageUrl"])
+          raise Client::InvalidResponseError, "Mono returned an invalid invoice checkout"
+        end
+
+        Checkout::HostedSession.new(
+          id: data["invoiceId"], customer_reference: customer_reference, price_reference: price_reference,
+          provider: provider_key, mode: mode, account_key: account_key, request_id: request_id, url: data["pageUrl"]
+        )
+      end
+
+      private
+
+      def valid_page_url?(value)
+        return false unless value.is_a?(String)
+
+        uri = URI.parse(value)
+        uri.is_a?(URI::HTTPS) && uri.host == "pay.mbnk.biz" && uri.port == 443 &&
+          uri.userinfo.nil? && uri.path.start_with?("/") && uri.path.size > 1 && !uri.path.include?("\\")
+      rescue URI::InvalidURIError
+        false
+      end
     end
   end
 end
