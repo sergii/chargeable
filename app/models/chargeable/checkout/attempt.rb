@@ -7,7 +7,8 @@ module Chargeable
       belongs_to :price, class_name: "Chargeable::Catalog::Price", optional: false
       belongs_to :completion_receipt, class_name: "Chargeable::Webhooks::Receipt", optional: true
 
-      validates :provider, :account_key, :request_id, :external_kind, :external_id, :currency, presence: true
+      validates :provider, :account_key, :request_id, :currency, presence: true
+      validate :mapping_pair
       validates :mode, inclusion: { in: %w[test production] }
       validates :amount_minor, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
 
@@ -16,6 +17,15 @@ module Chargeable
         return :pending if external_checkout_id
 
         :unresolved
+      end
+
+      private
+
+      def mapping_pair
+        return if external_kind.nil? && external_id.nil?
+        return if external_kind.present? && external_id.present?
+
+        errors.add(:external_id, "must be present together with external kind, or both must be nil")
       end
     end
   end
