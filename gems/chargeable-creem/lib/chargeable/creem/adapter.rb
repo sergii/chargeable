@@ -101,7 +101,7 @@ module Chargeable
         payload[:customer_id] = external_customer_id unless external_customer_id.nil?
         data = @client.create_checkout(**payload)
         unless data.is_a?(Hash) && data["id"].is_a?(String) && !data["id"].strip.empty? &&
-               data["mode"] == mode.to_s && data["status"] == "pending" && valid_checkout_url?(data["checkout_url"])
+               data["mode"] == (mode == :production ? "prod" : "test") && data["status"] == "pending" && valid_checkout_url?(data["checkout_url"])
           raise Client::InvalidResponseError, "Creem returned an invalid hosted checkout"
         end
 
