@@ -21,4 +21,6 @@
 - Explicit cancellation without refund, reserved durably before transport and confirmed by a separate authenticated read.
 - Opt-in experimental charge history normalized as diagnostic observations, not paid periods.
 
+- Independent loopback TypeScript TLS emulator and Chromium acceptance scenarios for invoice reconciliation, signed callbacks, recurring schedules, provisional charge history and cancellation.
+
 No full settlement ledger, automatic key rotation, recurring charge reconciliation, production support, or publication yet.
