@@ -7,4 +7,7 @@
 - Provider registration under `:mono`.
 - Shared provider contracts for unsupported operations and independent package acceptance.
 
-No payment, webhook, or subscription capabilities are implemented yet. No release has been published.
+- Test-mode UAH invoice creation and authenticated invoice status retrieval via the documented merchant API.
+- Amount-based hosted checkout with a durable local attempt and strict HTTPS redirect validation.
+
+No payment settlement confirmation, webhook verification, recurring payments, production support, or publication yet.
