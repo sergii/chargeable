@@ -14,7 +14,15 @@ const webhook = "http://127.0.0.1:39177/webhooks/creem";
 if (process.env.PLAYGROUND_BROWSER_ACCEPTANCE !== "1") throw new Error("Offline harness only");
 const contract = JSON.parse(readFileSync(new URL("./creem-contract.json", import.meta.url), "utf8"));
 const ajv = new Ajv({ strict: false, validateFormats: false, allErrors: true });
-ajv.addSchema({ components: contract.components }, "urn:creem:contract");
+// OpenAPI nullable can decorate an allOf/ref; JSON Schema requires an explicit union.
+function jsonSchema(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(jsonSchema);
+  if (!value || typeof value !== "object") return value;
+  const node = value as ObjectData;
+  const result = Object.fromEntries(Object.entries(node).filter(([key]) => key !== "nullable").map(([key, child]) => [key, jsonSchema(child)]));
+  return node.nullable === true ? { anyOf: [result, { type: "null" }] } : result;
+}
+ajv.addSchema({ components: jsonSchema(contract.components) }, "urn:creem:contract");
 
 function validate(name: string, value: unknown): boolean {
   const check = ajv.getSchema("urn:creem:contract#/components/schemas/" + name);
