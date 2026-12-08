@@ -40,6 +40,14 @@ module Chargeable
       raise UnsupportedCapabilityError, "Subscription schedule read is not supported"
     end
 
+    def subscription_charge_history(external_checkout_id:, date_from:, date_to: nil, page: 1, limit: 20)
+      raise UnsupportedCapabilityError, "Subscription charge history is not supported"
+    end
+
+    def cancel_subscription_schedule(external_checkout_id:)
+      raise UnsupportedCapabilityError, "Subscription cancellation is not supported"
+    end
+
     def payment_snapshot(external_checkout_id:)
       raise UnsupportedCapabilityError, "Payment confirmation is not supported"
     end
