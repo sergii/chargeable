@@ -7,6 +7,8 @@ module Chargeable
       belongs_to :price, class_name: "Chargeable::Catalog::Price", optional: false
       belongs_to :completion_receipt, class_name: "Chargeable::Webhooks::Receipt", optional: true
 
+      has_one :payment, class_name: "Chargeable::Payments::Payment", dependent: :restrict_with_exception
+
       validates :provider, :account_key, :request_id, :currency, presence: true
       validate :mapping_pair
       validates :mode, inclusion: { in: %w[test production] }
