@@ -9,7 +9,7 @@ Chargeable is a Rails-first modular monolith. The adapter packages are the exten
 | Catalog | Products, prices, plans and provider references | Minimal persistent catalog and price mapping implemented; plans and synchronization planned |
 | Customers | Billing identity and external references | Persistent identity and scoped provider mappings implemented; webhook linking planned |
 | Webhooks | Signature verification, receipts and event processing | Verified receipt ingestion implemented; effects planned |
-| Subscriptions | Periods, lifecycle and subscription items | Registration, paid periods and cancellation in draft; reconciliation planned |
+| Subscriptions | Periods, lifecycle and subscription items | Registration, paid periods and cancellation implemented; reconciliation planned |
 | Payments | Charges, refunds and payment state | Planned |
 | Invoicing | Invoice references, snapshots and credit notes | Planned |
 | Entitlements | Feature grants and limits | Planned |
@@ -19,4 +19,4 @@ Chargeable is a Rails-first modular monolith. The adapter packages are the exten
 
 Each domain stays inside the main gem. Provider-specific API calls and mappings belong to the adapter gem. Rails persistence, migrations, jobs and webhook ingestion belong to the core. No empty domain classes or speculative database schema are required in the foundation.
 
-The independent package acceptance test builds two actual gem files, installs the main gem alone outside the checkout, boots a Rails host and exercises the fake provider. It then installs the adapter artifact and validates registration, dependency direction and hosted checkout normalization offline.
+The independent package acceptance test builds two actual gem files, installs the main gem alone outside the checkout, boots a Rails host and exercises the fake provider. It then installs the adapter artifact and validates registration, dependency direction, checkout correlation and subscription lifecycle offline. The standalone playground exercises the host HTTP boundary separately.
