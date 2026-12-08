@@ -99,7 +99,7 @@ jobs:
       - name: Install Chromium
         working-directory: playground/spec/browser
         run: npx --no-install playwright install --with-deps chromium
-      - name: Start, exercise and destroy isolated playground
+      - name: Start, exercise and destroy isolated playground and Creem emulator
         run: bash script/verify_browser.sh
 
   packed-gems:
