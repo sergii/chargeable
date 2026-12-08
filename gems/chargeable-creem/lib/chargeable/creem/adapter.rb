@@ -32,6 +32,8 @@ module Chargeable
       end
 
       def checkout_completion(receipt:)
+        return super unless supports?(:checkout_correlation)
+
         data = receipt.data
         order = data.is_a?(Hash) ? data["order"] : nil
         unless receipt.event_type == "checkout.completed" && data.is_a?(Hash) &&
@@ -51,6 +53,8 @@ module Chargeable
       end
 
       def subscription_origin(receipt:)
+        return super unless supports?(:subscription_lifecycle)
+
         completion = checkout_completion(receipt: receipt)
         data = receipt.data
         nested = data["subscription"]
@@ -65,6 +69,8 @@ module Chargeable
       end
 
       def subscription_change(receipt:)
+        return super unless supports?(:subscription_lifecycle)
+
         data = receipt.data
         unless data.is_a?(Hash) && [receipt.external_object_id, data["customer_id"], data["product_id"]].all? { |value| value.is_a?(String) && !value.strip.empty? }
           raise Subscriptions::LifecycleError, "Incomplete subscription identity"
