@@ -52,7 +52,7 @@ module Chargeable
         data = @client.create_subscription(amount_minor: amount_minor, currency: currency,
           billing_interval: billing_interval, interval_count: interval_count)
         unless data.is_a?(Hash) && data["subscriptionId"].is_a?(String) &&
-               data["subscriptionId"].match?(/\As2_[a-zA-Z0-9_-]{1,125}\z/) && valid_page_url?(data["pageUrl"])
+               data["subscriptionId"].match?(/\A[a-zA-Z0-9_-]{1,128}\z/) && valid_page_url?(data["pageUrl"])
           raise Client::InvalidResponseError, "Mono returned an invalid subscription checkout"
         end
         Checkout::HostedSession.new(id: data["subscriptionId"], customer_reference: customer_reference,
