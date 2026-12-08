@@ -26,6 +26,19 @@ client = Chargeable::Creem::Client.new(api_key: "offline-test", mode: :test, htt
 adapter = Chargeable::Creem::Adapter.new(client: client, account_key: SandboxBilling::ACCOUNT_KEY, webhook_secret: "offline-secret")
 SandboxBilling.define_singleton_method(:adapter) { adapter }
 
+mono_factory = Object.new
+def mono_factory.new(host, port)
+  raise "Unexpected Mono endpoint" unless host == "api.monobank.ua" && port == 443
+
+  Net::HTTP.new("127.0.0.1", 39179, nil).tap do |http|
+    http.ca_file = ENV.fetch("CREEM_EMULATOR_CERT")
+  end
+end
+mono_client = Chargeable::Mono::Client.new(token: "offline-mono-token", mode: :test, http_factory: mono_factory)
+mono_adapter = Chargeable::Mono::Adapter.new(client: mono_client, account_key: MonoOfflineBilling::ACCOUNT_KEY,
+  webhook_public_key: mono_client.webhook_public_key, experimental_charge_history: true)
+MonoOfflineBilling.configure!(mono_adapter)
+
 # Preserve and assert the real controller redirect before replacing its destination.
 # This wrapper is available only in the isolated acceptance Rack entrypoint.
 run lambda { |env|
@@ -36,8 +49,11 @@ run lambda { |env|
   status, headers, body = Rails.application.call(env)
   location = headers["location"] || headers["Location"]
   if location && location.match?(%r{\A(?:https?:)?//}i) && !location.start_with?(ENV.fetch("PLAYGROUND_ACCEPTANCE_URL") + "/")
-    unless env["PATH_INFO"] == "/sandbox/checkout" && env["REQUEST_METHOD"] == "POST" &&
-           status == 303 && location == "https://checkout.creem.io/ch_test"
+    expected = {
+      "/sandbox/checkout" => ["https://checkout.creem.io/ch_test"],
+      "/__mono/checkout" => ["https://pay.mbnk.biz/invoice_test", "https://pay.mbnk.biz/s2_test"]
+    }
+    unless env["REQUEST_METHOD"] == "POST" && status == 303 && expected.fetch(env["PATH_INFO"], []).include?(location)
       body.close if body.respond_to?(:close)
       next [502, { "content-type" => "text/plain" }, ["Unexpected external redirect in offline acceptance"]]
     end

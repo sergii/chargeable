@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Mono Offline Playground</title><%= csrf_meta_tags %></head>
+<body>
+  <h1>Mono Offline Playground</h1>
+  <p>Synthetic payments only. Schedule observations do not grant paid periods.</p>
+  <%= button_to "Open one-time checkout", "/__mono/checkout", method: :post, params: { kind: "once", request_id: @request_ids.fetch("once") } %>
+  <%= button_to "Open monthly checkout", "/__mono/checkout", method: :post, params: { kind: "monthly", request_id: @request_ids.fetch("monthly") } %>
+  <table>
+    <thead><tr><th>Request</th><th>External ID</th><th>Checkout</th><th>Payment</th><th>Cancellation</th></tr></thead>
+    <tbody>
+      <% @attempts.each do |attempt| %>
+        <tr><td><%= attempt.request_id %></td><td><%= attempt.external_checkout_id %></td><td><%= attempt.status %></td><td><%= attempt.payment&.status || "unconfirmed" %></td><td><%= attempt.subscription_cancellation&.status || "none" %></td></tr>
+      <% end %>
+    </tbody>
+  </table>
+  <p id="receipt-count"><%= @receipts %></p>
+  <%= button_to "Cancel monthly schedule", "/__mono/cancel", method: :post %>
+</body>
+</html>

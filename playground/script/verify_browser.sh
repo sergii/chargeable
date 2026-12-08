@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 work="$(mktemp -d)"
 pid=""
 emulator_pid=""
+mono_pid=""
 cleanup() {
   status=$?
   trap - EXIT
@@ -15,6 +16,13 @@ cleanup() {
   if [[ -n "$emulator_pid" ]]; then
     kill "$emulator_pid" 2>/dev/null || true
     wait "$emulator_pid" 2>/dev/null || true
+  fi
+  if [[ -n "$mono_pid" ]]; then
+    kill "$mono_pid" 2>/dev/null || true
+    wait "$mono_pid" 2>/dev/null || true
+  fi
+  if [[ "$status" != 0 && -f "$work/mono.log" ]]; then
+    cat "$work/mono.log"
   fi
   if [[ "$status" != 0 && -f "$work/emulator.log" ]]; then
     cat "$work/emulator.log"
@@ -53,6 +61,19 @@ for attempt in {1..30}; do
 done
 [[ "$emulator_ready" == 1 ]] || { echo "Emulator readiness failed" >&2; exit 1; }
 
+node spec/browser/mono-emulator.ts >"$work/mono.log" 2>&1 &
+mono_pid=$!
+mono_ready=0
+for attempt in {1..30}; do
+  kill -0 "$mono_pid" 2>/dev/null || exit 1
+  if curl --silent --fail --max-time 2 --cacert "$CREEM_EMULATOR_CERT" https://127.0.0.1:39179/health >/dev/null; then
+    mono_ready=1
+    break
+  fi
+  sleep 1
+done
+[[ "$mono_ready" == 1 ]] || { echo "Mono emulator readiness failed" >&2; exit 1; }
+
 bundle exec puma -e test -b tcp://127.0.0.1:39177 -t 1:1 script/offline_acceptance.ru >"$work/server.log" 2>&1 &
 pid=$!
 ready=0
@@ -69,3 +90,4 @@ for attempt in {1..60}; do
 done
 [[ "$ready" == 1 ]] || { echo "Playground readiness failed" >&2; exit 1; }
 node spec/browser/acceptance.mjs
+node spec/browser/mono-acceptance.mjs
