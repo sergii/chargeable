@@ -16,4 +16,6 @@
 - Authenticated invoice reconciliation and a persisted one-time Payment snapshot; exact invoice, merchant reference, currency and amount matching.
 - Conservative handling of stale revisions, unknown states, unexpected final amounts and cancellation evidence.
 
-No full settlement ledger, automatic key rotation, recurring payments, production support, or publication yet.
+- Test-mode recurring hosted checkout and authenticated read-only subscription schedules.
+
+No full settlement ledger, automatic key rotation, recurring charge reconciliation, cancellation commands, production support, or publication yet.
