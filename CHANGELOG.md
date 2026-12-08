@@ -19,5 +19,6 @@ This file records changes to the `chargeable` core gem. Adapter-specific changes
 
 ### Adapters
 - [chargeable-creem](gems/chargeable-creem/CHANGELOG.md)
+- [chargeable-mono](gems/chargeable-mono/CHANGELOG.md) - scaffold only; no supported payment capabilities.
 
 No version has been published by this project workflow. See [release acceptance](docs/releases/0.0.1-acceptance.md).
