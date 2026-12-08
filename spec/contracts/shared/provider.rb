@@ -91,3 +91,14 @@ RSpec.shared_examples "a subscription lifecycle provider" do
     expect { subject.subscription_change(receipt: recurring_receipt) }.to raise_error(Chargeable::Subscriptions::LifecycleError)
   end
 end
+
+RSpec.shared_examples "a checkout correlation provider" do
+  it "normalizes a verified checkout completion" do
+    expect(subject.supports?(:checkout_correlation)).to be(true)
+    expect(subject.checkout_completion(receipt: recurring_receipt)).to eq(expected_completion)
+  end
+
+  it "rejects a non-checkout event" do
+    expect { subject.checkout_completion(receipt: paid_receipt) }.to raise_error(Chargeable::Checkout::CorrelationError)
+  end
+end
