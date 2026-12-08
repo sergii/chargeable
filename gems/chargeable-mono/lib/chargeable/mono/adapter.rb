@@ -5,13 +5,14 @@ module Chargeable
     class Adapter < Chargeable::Provider
       attr_reader :account_key
 
-      def initialize(client:, account_key:, webhook_public_key: nil)
+      def initialize(client:, account_key:, webhook_public_key: nil, experimental_charge_history: false)
         raise ArgumentError, "A test-mode client is required" unless client.mode == :test
         unless account_key.is_a?(String) && !account_key.strip.empty?
           raise ArgumentError, "Account key is required"
         end
 
         @client = client
+        @experimental_charge_history = experimental_charge_history == true
         @account_key = account_key.dup.freeze
         @webhook_verifier = WebhookVerifier.new(public_key: webhook_public_key) unless webhook_public_key.nil?
       end
@@ -19,7 +20,11 @@ module Chargeable
       def provider_key = :mono
       def mode = @client.mode
       def capabilities
-        (@webhook_verifier ? [:amount_hosted_checkout, :amount_recurring_checkout, :subscription_schedule_read, :webhook_verification, :payment_confirmation] : [:amount_hosted_checkout, :amount_recurring_checkout, :subscription_schedule_read, :payment_confirmation]).freeze
+        result = [:amount_hosted_checkout, :amount_recurring_checkout, :subscription_schedule_read, :subscription_schedule_cancel]
+        result << :subscription_charge_history if @experimental_charge_history
+        result << :webhook_verification if @webhook_verifier
+        result << :payment_confirmation
+        result.freeze
       end
 
       def verify_webhook(raw_body:, signature:)
@@ -62,6 +67,17 @@ module Chargeable
 
       def subscription_schedule(external_checkout_id:)
         ScheduleSnapshot.normalize(@client.subscription_status(subscription_id: external_checkout_id))
+      end
+
+      def subscription_charge_history(external_checkout_id:, date_from:, date_to: nil, page: 1, limit: 20)
+        return super unless supports?(:subscription_charge_history)
+        data = @client.subscription_payments(subscription_id: external_checkout_id, date_from: date_from,
+          date_to: date_to, page: page, limit: limit)
+        ChargeHistory.normalize(data, page: page, limit: limit, date_from: date_from, date_to: date_to)
+      end
+
+      def cancel_subscription_schedule(external_checkout_id:)
+        @client.cancel_subscription(subscription_id: external_checkout_id)
       end
 
       def payment_snapshot(external_checkout_id:)
