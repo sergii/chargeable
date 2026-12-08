@@ -25,12 +25,23 @@ module Chargeable
       attr_reader :mode
 
       # Mono uses the same endpoint for test and live tokens. The caller must supply a test token.
-      def initialize(token:, mode:, http_factory: Net::HTTP)
+      def initialize(token:, mode:, webhook_url: nil, http_factory: Net::HTTP)
         raise ArgumentError, "Only test-mode integration is supported" unless mode == :test
         unless token.is_a?(String) && !token.strip.empty? && !token.match?(/[\r\n]/)
           raise ArgumentError, "A valid Mono test token is required"
         end
 
+        if webhook_url
+          begin
+            uri = URI.parse(webhook_url)
+            unless uri.is_a?(URI::HTTPS) && uri.host && !uri.host.empty? && uri.userinfo.nil? && uri.fragment.nil?
+              raise ArgumentError, "Webhook URL must be HTTPS without credentials or fragment"
+            end
+          rescue URI::InvalidURIError, TypeError
+            raise ArgumentError, "Invalid webhook URL", cause: nil
+          end
+        end
+        @webhook_url = webhook_url&.dup&.freeze
         @mode = mode
         @token = token.dup.freeze
         @http_factory = http_factory
@@ -46,14 +57,23 @@ module Chargeable
         end
         ccy = CURRENCIES.fetch(currency) { raise ArgumentError, "Unsupported currency" }
         validate_identifier!(reference)
-        request_json(Net::HTTP::Post, "/api/merchant/invoice/create", payload: {
-          amount: amount_minor, ccy: ccy, merchantPaymInfo: { reference: reference }, paymentType: "debit"
-        })
+        payload = { amount: amount_minor, ccy: ccy, merchantPaymInfo: { reference: reference }, paymentType: "debit" }
+        payload[:webHookUrl] = @webhook_url if @webhook_url
+        request_json(Net::HTTP::Post, "/api/merchant/invoice/create", payload: payload)
       end
 
       def invoice_status(invoice_id:)
         validate_identifier!(invoice_id)
         request_json(Net::HTTP::Get, "/api/merchant/invoice/status", query: { invoiceId: invoice_id })
+      end
+
+      def webhook_public_key
+        data = request_json(Net::HTTP::Get, "/api/merchant/pubkey")
+        key = data["key"]
+        unless key.is_a?(String) && key.bytesize.between?(1, 4096)
+          raise InvalidResponseError, "Mono returned an invalid public key"
+        end
+        key
       end
 
       private
