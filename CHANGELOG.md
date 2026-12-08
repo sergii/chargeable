@@ -1,0 +1,23 @@
+# Changelog
+
+This file records changes to the `chargeable` core gem. Adapter-specific changes are tracked in each adapter directory. Versions are independent; entries under Unreleased do not imply publication.
+
+## [Unreleased]
+
+### Added
+- Rails 8.1 engine on Ruby 4.0 with a provider registry, capability contracts and a simulation-only Fake provider.
+- Catalog products, prices and scoped provider mappings.
+- Customer identities and explicit external customer mappings.
+- Hosted checkout attempts reserved before external requests, with strict completion correlation.
+- Scoped, deduplicated webhook receipts and limited subscription lifecycle persistence (registration, paid periods, cancellation).
+- Shared RSpec provider and subscription contracts, Dummy Rails integration host, and standalone Playground.
+- Ephemeral Linux browser acceptance and independent gem packaging checks.
+
+### Verification
+- CI run [29](https://github.com/sergii/chargeable/actions/runs/47955856643): 98 RSpec examples passed, including adapter specs; all five jobs passed against the PR #11 head.
+- SQLite and simulated provider acceptance only. Live sandbox and production acceptance remain open.
+
+### Adapters
+- [chargeable-creem](gems/chargeable-creem/CHANGELOG.md)
+
+No version has been published by this project workflow. See [release acceptance](docs/releases/0.0.1-acceptance.md).
