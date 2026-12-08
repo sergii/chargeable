@@ -68,7 +68,7 @@ abort "Creem unexpectedly installed" unless Gem::Specification.find_all_by_name(
 abort "Creem unexpectedly loaded" if defined?(Chargeable::Creem)
 client = Chargeable::Mono::Client.new(token: "offline-test", mode: :test)
 provider = Chargeable.providers.fetch(:mono).new(client: client, account_key: "merchant")
-abort "Invalid Mono provider" unless provider.is_a?(Chargeable::Mono::Adapter) && provider.provider_key == :mono && provider.capabilities == [:amount_hosted_checkout, :amount_recurring_checkout, :subscription_schedule_read, :payment_confirmation]
+abort "Invalid Mono provider" unless provider.is_a?(Chargeable::Mono::Adapter) && provider.provider_key == :mono && provider.capabilities == [:amount_hosted_checkout, :amount_recurring_checkout, :subscription_schedule_read, :subscription_schedule_cancel, :payment_confirmation]
 def client.create_invoice(amount_minor:, currency:, reference:)
   raise "Unexpected invoice request" unless amount_minor == 4200 && currency == "UAH" && reference == "req-mono"
   { "invoiceId" => "invoice_1", "pageUrl" => "https://pay.mbnk.biz/invoice_1" }
@@ -123,7 +123,18 @@ recurring = Chargeable::Checkout::Attempt.find_by!(request_id: "req-monthly")
 schedule = Chargeable::Subscriptions.read_schedule(attempt: recurring, adapter: provider)
 abort "Installed recurring checkout failed" unless session.id == "s2_test" && schedule.provider_status == "active" && recurring.status == :pending
 abort "Schedule incorrectly registered a paid subscription" unless Chargeable::Subscriptions::Subscription.count == 0
-puts "PASS: independently installed Mono reconciles one-time payments and reads recurring schedules without Creem"
+def client.cancel_subscription(subscription_id:)
+  raise "Unexpected subscription ID" unless subscription_id == "s2_test"
+  @canceled = true
+end
+def client.subscription_status(subscription_id:)
+  { "subscriptionId" => subscription_id, "status" => @canceled ? "cancelled" : "active",
+    "amount" => 4200, "ccy" => 980, "interval" => "1m" }
+end
+command = Chargeable::Subscriptions.cancel_schedule(attempt: recurring, adapter: provider)
+abort "Installed cancellation failed" unless command.status == "confirmed"
+abort "Duplicate cancellation command" unless Chargeable::Subscriptions.cancel_schedule(attempt: recurring, adapter: provider).id == command.id
+puts "PASS: independently installed Mono reconciles invoices, reads recurring schedules and confirms cancellation without Creem"
 RUBY
 
 gem install --local "$work/chargeable-creem.gem" --no-document

@@ -2,6 +2,7 @@ require "net/http"
 require "json"
 require "uri"
 require "openssl"
+require "time"
 
 module Chargeable
   module Mono
@@ -85,6 +86,23 @@ module Chargeable
         request_json(Net::HTTP::Get, "/api/merchant/subscription/status", query: { subscriptionId: subscription_id })
       end
 
+      def subscription_payments(subscription_id:, date_from:, date_to: nil, page: 1, limit: 20)
+        validate_identifier!(subscription_id)
+        unless date_from.is_a?(Time) && (date_to.nil? || (date_to.is_a?(Time) && date_to >= date_from)) &&
+               page.is_a?(Integer) && page.between?(1, 1_000_000) && limit.is_a?(Integer) && limit.between?(1, 100)
+          raise ArgumentError, "Invalid subscription history range or pagination"
+        end
+        query = { subscriptionId: subscription_id, dateFrom: date_from.iso8601(3), page: page, limit: limit }
+        query[:dateTo] = date_to.iso8601(3) if date_to
+        request_json(Net::HTTP::Get, "/api/merchant/subscription/payments", query: query)
+      end
+
+      def cancel_subscription(subscription_id:)
+        validate_identifier!(subscription_id)
+        request_json(Net::HTTP::Post, "/api/merchant/subscription/edit",
+          payload: { subscriptionId: subscription_id, action: "cancel" }, empty_success: true)
+      end
+
       def invoice_status(invoice_id:)
         validate_identifier!(invoice_id)
         request_json(Net::HTTP::Get, "/api/merchant/invoice/status", query: { invoiceId: invoice_id })
@@ -107,7 +125,7 @@ module Chargeable
         end
       end
 
-      def request_json(method, path, payload: nil, query: nil)
+      def request_json(method, path, payload: nil, query: nil, empty_success: false)
         uri = URI("#{BASE_URL}#{path}")
         uri.query = URI.encode_www_form(query) if query
         request = method.new(uri)
@@ -130,6 +148,12 @@ module Chargeable
         status = response.code.to_i
         raise ResponseError, status unless (200..299).cover?(status)
 
+        if empty_success
+          unless status == 200 && (response.body.to_s.strip.empty? || response.body.to_s.strip == "{}")
+            raise InvalidResponseError, "Unexpected Mono cancellation response"
+          end
+          return true
+        end
         data = JSON.parse(response.body.to_s)
         raise InvalidResponseError, "Mono returned a non-object response" unless data.is_a?(Hash)
 

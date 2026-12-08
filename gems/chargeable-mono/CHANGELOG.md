@@ -18,4 +18,7 @@
 
 - Test-mode recurring hosted checkout and authenticated read-only subscription schedules.
 
-No full settlement ledger, automatic key rotation, recurring charge reconciliation, cancellation commands, production support, or publication yet.
+- Explicit cancellation without refund, reserved durably before transport and confirmed by a separate authenticated read.
+- Opt-in experimental charge history normalized as diagnostic observations, not paid periods.
+
+No full settlement ledger, automatic key rotation, recurring charge reconciliation, production support, or publication yet.
