@@ -1,11 +1,20 @@
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
 import { chromium } from "playwright";
 
 const base = process.env.PLAYGROUND_ACCEPTANCE_URL;
 assert.match(base ?? "", /^http:\/\/127\.0\.0\.1:\d+$/);
 const expectedHosted = "https://checkout.creem.io/ch_test";
 const hostedFixture = base + "/__offline_hosted_checkout";
+async function control(path, body) {
+  const response = await fetch("https://127.0.0.1:39178/__control/" + path, {
+    method: body === undefined ? "GET" : "POST",
+    headers: { "x-api-key": "offline-test", "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  assert.equal(response.status, 200, "Emulator control failed: " + path);
+  return response.json();
+}
+
 const browser = await chromium.launch({ headless: true });
 try {
   const context = await browser.newContext({
@@ -34,6 +43,7 @@ try {
     body: new URLSearchParams({ request_id: requestId })
   });
   assert.ok(invalidPost.status >= 400);
+  assert.equal((await control("state")).checkoutCalls, 0);
   const redirectPromise = page.waitForResponse(response =>
     response.request().method() === "POST" && response.url() === base + "/sandbox/checkout"
   );
@@ -48,45 +58,38 @@ try {
   await page.goto(base);
   await page.getByRole("row").filter({ hasText: requestId }).filter({ hasText: "pending" }).waitFor();
 
-  async function deliver(event, valid = true) {
-    const body = JSON.stringify(event);
-    const signature = valid ? createHmac("sha256", "offline-secret").update(body).digest("hex") : "a".repeat(64);
-    const response = await fetch(base + "/webhooks/creem", {
-      method: "POST", headers: { "Content-Type": "application/json", "creem-signature": signature }, body
-    });
-    return response.status;
-  }
+  const pending = await control("state");
+  assert.equal(pending.checkoutCalls, 1);
+  assert.equal(pending.checkout.request_id, requestId);
+  assert.equal(pending.checkout.status, "pending");
 
-  const paid = { id: "evt_paid", eventType: "subscription.paid", created_at: 1728734327355, object: {
-    id: "sub_test", status: "active", customer: { id: "cust_test" }, product: { id: "prod_test" },
-    last_transaction_id: "tran_test", current_period_start_date: "2024-10-12T11:58:38Z", current_period_end_date: "2024-11-12T11:58:38Z"
-  } };
-  const completion = { id: "evt_checkout", eventType: "checkout.completed", created_at: 1728734325927, object: {
-    id: "ch_test", mode: "test", status: "completed", request_id: requestId,
-    customer: { id: "cust_test", email: "private@example.test" }, product: { id: "prod_test" },
-    order: { id: "ord_test", customer: "cust_test", product: "prod_test", amount: 1000, currency: "EUR", status: "paid", type: "recurring" },
-    subscription: { id: "sub_test", customer: "cust_test", product: "prod_test", status: "active" }
-  } };
-  assert.equal(await deliver(completion, false), 401);
-  assert.equal(await deliver(paid), 503);
-  assert.equal(await deliver(completion), 200);
+  await control("complete", {});
+  async function deliver(id, valid = true) {
+    return (await control("deliver", { id, valid })).status;
+  }
+  assert.equal(await deliver("evt_checkout", false), 401);
+  assert.equal(await deliver("evt_paid"), 503);
+  assert.equal(await deliver("evt_checkout"), 200);
   await page.reload();
   await page.getByRole("row").filter({ hasText: requestId }).filter({ hasText: "correlated" }).waitFor();
   await page.getByRole("row").filter({ hasText: "sub_test" }).filter({ hasText: "awaiting_payment" }).waitFor();
-  assert.equal(await deliver(paid), 200);
-  assert.equal(await deliver(paid), 200);
+  assert.equal(await deliver("evt_paid"), 200);
+  assert.equal(await deliver("evt_paid"), 200);
   await page.reload();
   await page.getByRole("row").filter({ hasText: "sub_test" }).filter({ hasText: "active" }).waitFor();
   assert.equal(await page.getByRole("row").filter({ hasText: "evt_paid" }).count(), 1);
   assert.ok(!(await page.locator("body").innerText()).includes("private@example.test"));
 
-  const cancellation = { id: "evt_cancel", eventType: "subscription.canceled", created_at: 1728734337932, object: {
-    id: "sub_test", status: "canceled", customer: { id: "cust_test" }, product: { id: "prod_test" }, canceled_at: "2024-10-12T11:58:57Z"
-  } };
-  assert.equal(await deliver(cancellation), 200);
+  await control("renew", {});
+  assert.equal(await deliver("evt_renewal"), 200);
+  await page.reload();
+  await page.getByRole("row").filter({ hasText: "sub_test" }).filter({ hasText: "2024-12-12" }).waitFor();
+
+  await control("cancel", {});
+  assert.equal(await deliver("evt_cancel"), 200);
   await page.reload();
   await page.getByRole("row").filter({ hasText: "sub_test" }).filter({ hasText: "canceled" }).waitFor();
-  console.log("PASS: real Chromium browser, CSRF, hosted redirect fixture, signed HTTP events, deduplication and cancellation");
+  console.log("PASS: real Chromium, independent TLS Creem API emulator, signed webhooks, renewal, deduplication and cancellation");
 } finally {
   await browser.close();
 }

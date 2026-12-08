@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "devDependencies": {
-    "playwright": "1.65.2"
+    "playwright": "1.65.2",
+    "ajv": "8.17.1"
   }
 }
