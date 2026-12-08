@@ -13,12 +13,14 @@ This file records changes to the `chargeable` core gem. Adapter-specific changes
 - Shared RSpec provider and subscription contracts, Dummy Rails integration host, and standalone Playground.
 - Ephemeral Linux browser acceptance and independent gem packaging checks.
 
+- Explicit amount-based hosted checkout strategy with optional external mapping pair and one-time price snapshot.
+
 ### Verification
 - CI run [29](https://github.com/sergii/chargeable/actions/runs/47955856643): 98 RSpec examples passed, including adapter specs; all five jobs passed against the PR #11 head.
 - SQLite and simulated provider acceptance only. Live sandbox and production acceptance remain open.
 
 ### Adapters
 - [chargeable-creem](gems/chargeable-creem/CHANGELOG.md)
-- [chargeable-mono](gems/chargeable-mono/CHANGELOG.md) - scaffold only; no supported payment capabilities.
+- [chargeable-mono](gems/chargeable-mono/CHANGELOG.md) - test-mode amount-based hosted checkout; settlement not implemented.
 
 No version has been published by this project workflow. See [release acceptance](docs/releases/0.0.1-acceptance.md).
