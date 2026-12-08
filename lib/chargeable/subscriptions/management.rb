@@ -25,12 +25,15 @@ module Chargeable
       unless adapter.is_a?(Provider) && adapter.supports?(:subscription_schedule_cancel)
         raise UnsupportedCapabilityError, "Subscription cancellation is not supported"
       end
-      unless !Cancellation.connection_pool.with_connection { |connection| connection.transaction_open? }
+      if Cancellation.connection_pool.with_connection { |connection| connection.transaction_open? }
         raise LifecycleError, "Cancellation must start outside a database transaction"
       end
       attempt = recurring_attempt!(attempt, adapter)
       existing = Cancellation.find_by(attempt: attempt)
-      return existing if existing
+      if existing
+        raise LifecycleError, "Cancellation identity mismatch" unless existing.external_id == attempt.external_checkout_id
+        return existing
+      end
       schedule = read_schedule(attempt: attempt, adapter: adapter)
       unless %w[active cancelled].include?(schedule.provider_status)
         raise LifecycleError, "Subscription state requires review before cancellation"
