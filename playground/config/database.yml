@@ -3,4 +3,4 @@ development:
   database: storage/development.sqlite3
 test:
   adapter: sqlite3
-  database: ":memory:"
+  database: <%= ENV.fetch("PLAYGROUND_ACCEPTANCE_DB", ":memory:").to_json %>
