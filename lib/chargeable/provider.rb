@@ -32,6 +32,14 @@ module Chargeable
       raise UnsupportedCapabilityError, "Amount-based checkout is not supported"
     end
 
+    def create_recurring_checkout(customer_reference:, price_reference:, amount_minor:, currency:, billing_interval:, interval_count:, request_id:)
+      raise UnsupportedCapabilityError, "Amount-based recurring checkout is not supported"
+    end
+
+    def subscription_schedule(external_checkout_id:)
+      raise UnsupportedCapabilityError, "Subscription schedule read is not supported"
+    end
+
     def payment_snapshot(external_checkout_id:)
       raise UnsupportedCapabilityError, "Payment confirmation is not supported"
     end
