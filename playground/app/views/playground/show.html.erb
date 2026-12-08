@@ -1,13 +1,63 @@
 <!doctype html>
 <html lang="en">
-  <head><meta charset="utf-8"><title>Chargeable Playground</title><%= csrf_meta_tags %></head>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chargeable Playground</title>
+    <%= csrf_meta_tags %>
+    <style>
+      body { font: 16px system-ui, sans-serif; color: #20242a; background: #f6f7f9; margin: 0; }
+      main { max-width: 960px; margin: 40px auto; padding: 0 20px; }
+      section { background: white; border: 1px solid #dedfe3; border-radius: 12px; padding: 20px; margin: 16px 0; overflow-x: auto; }
+      h1 { font-size: 30px; } h2 { font-size: 19px; }
+      p { line-height: 1.5; }
+      button { padding: 10px 16px; background: #20242a; color: white; border: 0; border-radius: 8px; cursor: pointer; }
+      table { border-collapse: collapse; width: 100%; font-size: 14px; }
+      th, td { text-align: left; border-bottom: 1px solid #eee; padding: 10px; white-space: nowrap; }
+      small { color: #555; }
+    </style>
+  </head>
   <body>
     <main>
       <h1>Chargeable Playground</h1>
-      <p>Local simulation only. No real payments or Creem API calls.</p>
-      <%= button_to "Simulate checkout", "/simulate", method: :post %>
-      <% if @checkout %>
-        <p>Simulated checkout: <%= @checkout.id %></p>
+      <% if SandboxBilling.enabled? %>
+        <p>Creem test mode only. No production payments. Subscription status is not an entitlement.</p>
+        <section>
+          <h2>Sandbox monthly plan</h2>
+          <p>Complete a test checkout, then return here and refresh. Do not repeat an unresolved checkout.</p>
+          <%= button_to "Open test checkout", "/sandbox/checkout", method: :post, params: { request_id: @request_id } %>
+        </section>
+        <section>
+          <h2>Checkout attempts</h2>
+          <table><thead><tr><th>Request ID</th><th>Checkout ID</th><th>Status</th></tr></thead><tbody>
+          <% @attempts.each do |attempt| %>
+            <tr><td><%= attempt.request_id %></td><td><%= attempt.external_checkout_id %></td><td><%= attempt.status %></td></tr>
+          <% end %>
+          </tbody></table>
+        </section>
+        <section>
+          <h2>Subscriptions</h2>
+          <table><thead><tr><th>Subscription ID</th><th>Status</th><th>Paid through</th></tr></thead><tbody>
+          <% @subscriptions.each do |subscription| %>
+            <tr><td><%= subscription.external_id %></td><td><%= subscription.status %></td><td><%= subscription.current_period_end %></td></tr>
+          <% end %>
+          </tbody></table>
+        </section>
+        <section>
+          <h2>Verified receipts</h2>
+          <table><thead><tr><th>Event ID</th><th>Type</th><th>Occurred at</th></tr></thead><tbody>
+          <% @receipts.each do |receipt| %>
+            <tr><td><%= receipt.external_id %></td><td><%= receipt.event_type %></td><td><%= receipt.occurred_at %></td></tr>
+          <% end %>
+          </tbody></table>
+          <small>A stored receipt does not necessarily mean its business effect was applied.</small>
+        </section>
+      <% else %>
+        <section>
+          <p>Local simulation only. No real payments or Creem API calls.</p>
+          <%= button_to "Simulate checkout", "/simulate", method: :post %>
+          <% if @checkout %><p>Simulated checkout: <%= @checkout.id %></p><% end %>
+        </section>
       <% end %>
     </main>
   </body>
