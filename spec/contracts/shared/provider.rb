@@ -11,6 +11,8 @@ RSpec.shared_examples "a provider" do |expected_capabilities|
     checkout: { create_checkout: { customer_reference: "account", price_reference: "monthly" } },
     hosted_checkout: { create_hosted_checkout: { customer_reference: "account", price_reference: "monthly", external_kind: "product", external_id: "prod", request_id: "req" } },
     amount_hosted_checkout: { create_amount_checkout: { customer_reference: "account", price_reference: "monthly", amount_minor: 1000, currency: "UAH", request_id: "req" } },
+    amount_recurring_checkout: { create_recurring_checkout: { customer_reference: "account", price_reference: "monthly", amount_minor: 1000, currency: "UAH", billing_interval: "month", interval_count: 1, request_id: "req" } },
+    subscription_schedule_read: { subscription_schedule: { external_checkout_id: "s2_example" } },
     payment_confirmation: { payment_snapshot: { external_checkout_id: "invoice_1" }, payment_notice: { receipt: nil } },
     webhook_verification: { verify_webhook: { raw_body: "{}", signature: "a" * 64 } },
     checkout_correlation: { checkout_completion: { receipt: nil } },
