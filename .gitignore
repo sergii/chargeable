@@ -13,3 +13,5 @@
 .env
 .env.*
 !.env.example
+/playground/spec/browser/node_modules/
+/playground/spec/browser/package-lock.json

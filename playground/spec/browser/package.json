@@ -1,0 +1,8 @@
+{
+  "name": "chargeable-playground-browser-acceptance",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}

@@ -8,7 +8,7 @@ module Playground
   class Application < Rails::Application
     config.root = File.expand_path("..", __dir__)
     config.eager_load = false
-    config.action_controller.allow_forgery_protection = !Rails.env.test?
+    config.action_controller.allow_forgery_protection = !Rails.env.test? || ENV["PLAYGROUND_BROWSER_ACCEPTANCE"] == "1"
     config.filter_parameters += %i[password api_key secret signature customer product object metadata email name]
     config.hosts = ["localhost", "127.0.0.1"]
     if ENV["PLAYGROUND_WEBHOOK_HOST"].present?
